@@ -27,6 +27,7 @@ class AdminAlerts
         'stream_limit' => ['stream.limit'],
         'new_version' => ['clubarr.new_version'],
         'login_locked' => ['auth.locked'],
+        'club_report' => ['club.reported'],
     ];
 
     /** Only Discord's own webhook addresses are accepted (nothing else is ever called). */
@@ -44,6 +45,7 @@ class AdminAlerts
             'stream_limit' => __('A stream is stopped for being over the limit'),
             'new_version' => __('A new Clubarr version is out'),
             'login_locked' => __('An account is locked after too many failed sign-ins'),
+            'club_report' => __('A post in the club is reported'),
         ];
     }
 
@@ -89,6 +91,7 @@ class AdminAlerts
             'stream.limit' => __(':name was over :limit streams; Clubarr stopped ":title".', ['name' => $subject?->getAttribute('name'), 'limit' => $meta['limit'] ?? '?', 'title' => (string) ($meta['title'] ?? '')], $locale),
             'clubarr.new_version' => __('Clubarr :version is out (you have :current): :url', ['version' => $meta['version'] ?? '?', 'current' => config('clubarr.version'), 'url' => $meta['url'] ?? ''], $locale),
             'auth.locked' => __(':name is locked for :minutes minutes after :count failed sign-ins.', ['name' => $subject?->getAttribute('name') ?? '?', 'minutes' => $meta['minutes'] ?? '?', 'count' => $meta['failures'] ?? '?'], $locale),
+            'club.reported' => __('A post in the club was reported (:count reports). See Members → Club posts.', ['count' => $meta['reports'] ?? '?'], $locale),
             default => null,
         };
         if ($text !== null) {

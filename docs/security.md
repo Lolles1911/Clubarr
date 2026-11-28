@@ -228,3 +228,21 @@ settings saved. Never passwords or keys.
 - "In the club" shows counts, wishes and your messages: never another
   member's name or what anyone watched.
 
+## The club and the site's own look
+
+- Club posts and comments are plain text, escaped, and show the writer's
+  name (they choose to write). Reactions show only counts. Posting,
+  commenting, reacting, voting and reporting are rate-limited; one report per
+  member per post; 3 reports hide a post until an admin decides.
+- Pictures are only PNG, JPEG or WebP (never SVG), at most 2 MB, and are
+  drawn again with GD, so nothing hidden in the file is kept. They are served
+  with their own type, `nosniff` and a CSP that allows nothing.
+- Front page text and pages are Markdown: HTML is shown as text and unsafe
+  links (javascript:, data:) are removed. Button and picture links must be
+  https:// or a path on the site.
+- Own CSS can only be changed by full admins. Any `<` is removed, so it can't
+  leave its `<style>` tag; the pages' CSP still blocks scripts and pictures
+  or fonts from other sites.
+- Posters on the front page and behind sign-in never have titles, and only
+  those the page listed can be loaded by the visitor.
+

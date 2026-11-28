@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
 /**
- * The site's own look: an accent colour and a logo (Settings → General).
+ * The site's own look: an accent colour and a logo (Site → Look).
  * The logo lives in the database (so it is in backups), is only PNG, JPEG
  * or WebP (no SVG, which can carry scripts), and is served by Clubarr.
  */

@@ -2,12 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\SiteImage;
 use Filament\Support\Colors\Color;
 use Illuminate\Support\HtmlString;
 use Throwable;
 
 /**
- * The look of every page (Settings → General → Theme): "streaming" (dark,
+ * The look of every page (Site → Look → Theme): "streaming" (dark,
  * posters behind, glass cards), "midnight" (navy cards with bold colours,
  * like Wizarr) or "classic" (Filament's own, light or dark). Each has its
  * own stylesheet in public/css/themes and a default accent colour; the
@@ -68,8 +69,16 @@ final class Theme
         };
     }
 
+    /** Fonts the admin can choose (all on fonts.bunny.net, which the pages may load). */
+    public const FONTS = ['Inter', 'Outfit', 'Plus Jakarta Sans', 'DM Sans', 'Manrope', 'Poppins', 'Montserrat', 'Nunito', 'Lato', 'Raleway', 'Space Grotesk', 'Merriweather', 'Playfair Display'];
+
     public static function font(): string
     {
+        $own = (string) app(SiteSettings::class)->get('font');
+        if (in_array($own, self::FONTS, true)) {
+            return $own;
+        }
+
         return match (self::current()) {
             'streaming' => 'Outfit',
             'midnight' => 'Plus Jakarta Sans',
@@ -107,6 +116,22 @@ final class Theme
         $images = collect($keys)->take(24)->map(fn ($key) => '<img src="'.e(route('filament.app.join-poster', ['key' => $key])).'" alt="" loading="lazy">')->implode('');
 
         return new HtmlString('<div class="cb-backdrop" aria-hidden="true">'.str_repeat($images, count($keys) < 12 ? 2 : 1).'</div>');
+    }
+
+    /** The admin's own CSS, safe inside a <style> tag (no "<", so it can't end the tag). */
+    public static function customCss(): HtmlString|string
+    {
+        $css = str_replace('<', '', trim((string) app(SiteSettings::class)->get('custom_css')));
+
+        return $css === '' ? '' : new HtmlString('<style id="clubarr-custom-css">'.$css.'</style>');
+    }
+
+    /** The app icon's address: the admin's, or Clubarr's own. */
+    public static function iconUrl(bool $png = false): string
+    {
+        $own = SiteImage::urlFor((string) app(SiteSettings::class)->get('app_icon'));
+
+        return $own ?? asset($png ? 'clubarr-icon.png' : 'clubarr-icon.svg');
     }
 
     /** Lists shown as cards rather than tables (Streaming and Midnight). */

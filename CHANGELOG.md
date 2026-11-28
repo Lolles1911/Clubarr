@@ -3,6 +3,37 @@
 What changed in each version of Clubarr. Each section is also the text of its
 release on GitHub (`.github/release-notes.sh` puts it there).
 
+## 0.14.0-beta (2026-12-05)
+
+### The club
+- **A Club page** for members: what happens (wishes, your messages,
+  maintenance, new titles) and **members' own posts**. Write a hello, a film
+  tip or a question; others **comment** and **react** (👍 ❤️ 😂 🍿 🎉, only
+  how many is shown, never who). **New wishes can be voted on** right there.
+- **"In the club"** on members' page now links to where things are, and to
+  the club.
+- **Moderation**: members can report a post; after 3 reports it is hidden
+  until you look at it under Members → Club posts (keep, hide or delete). You
+  can be told when something is reported (Notifications). Writers delete
+  their own; paused members only read. Posts can be turned off under
+  Settings → Members.
+
+### Your own look (the new "Site" menu)
+- **Look**: theme, accent colour, **font** (13 to choose from), logo, **app
+  icon** (browser tab and phones' home screens), and **your own CSS** for every
+  page.
+- **Background of the sign-in page**: your own picture, posters from the
+  servers, or two colours, and if you like the same on invitations, applying
+  and the waiting list.
+- **Front page made of blocks** you put in order: the top (title, text,
+  buttons, with a picture, posters or colours behind it, up to the whole
+  screen), text, a picture, posters, server status, questions and answers,
+  buttons with your own links, and links to your pages.
+- **Pages** of your own ("About us", "Rules") at /p/…, with a menu at the top
+  of the front page.
+- **Pictures**: upload once, use for backgrounds, the front page and pages.
+  Pictures are drawn again on upload, which removes hidden data such as GPS.
+
 ## 0.13.0-beta (2026-12-01)
 
 ### Tickets

@@ -10,6 +10,7 @@ enum NavigationGroup: string implements HasLabel
     case Members = 'members';
     case Servers = 'servers';
     case Mail = 'mail';
+    case Site = 'site';
     case Insights = 'insights';
     case System = 'system';
 
@@ -19,6 +20,7 @@ enum NavigationGroup: string implements HasLabel
             self::Members => __('Members'),
             self::Servers => __('Servers'),
             self::Mail => __('Mail'),
+            self::Site => __('Site'),
             self::Insights => __('Insights'),
             self::System => __('System'),
         };

@@ -142,11 +142,18 @@
     @php($activity = $this->activity())
     @if ($activity !== [])
         <x-filament::section :heading="__('In the club')" :compact="true" icon="heroicon-o-sparkles">
+            @if (\App\Filament\App\Pages\Club::canAccess())
+                <x-slot name="afterHeader"><x-filament::link :href="\App\Filament\App\Pages\Club::getUrl(panel: 'app')" size="sm" icon="heroicon-m-arrow-right" icon-position="after">{{ __('Open the club') }}</x-filament::link></x-slot>
+            @endif
             <ul style="display:flex;flex-direction:column;gap:.55rem;margin:0;padding:0;list-style:none">
                 @foreach ($activity as $item)
                     <li style="display:flex;gap:.6rem;align-items:flex-start;font-size:.9rem">
                         <x-filament::icon :icon="$item['icon']" style="width:1.1rem;height:1.1rem;flex:none;margin-top:.15rem;color:var(--primary-500)" />
-                        <span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ $item['text'] }}</span>
+                        @if ($item['url'])
+                            <a href="{{ $item['url'] }}" style="flex:1;min-width:0;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:color-mix(in oklab,currentColor 30%,transparent);text-underline-offset:3px">{{ $item['text'] }}</a>
+                        @else
+                            <span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ $item['text'] }}</span>
+                        @endif
                         @if ($item['when'])<span style="opacity:.55;font-size:.8rem;white-space:nowrap">{{ $item['when']->diffForHumans(short: true) }}</span>@endif
                     </li>
                 @endforeach

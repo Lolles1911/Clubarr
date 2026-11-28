@@ -67,13 +67,25 @@ and `{date}` are filled in; an empty field uses Clubarr's own text.
 
 Admin → System → API keys. See [api.md](api.md).
 
-## Front page
+## Front page, pages and pictures
 
-Settings → Front page: off by default (the address goes to sign-in). On,
-visitors see your name, logo and text, a Sign in button, Apply to join and
-the waiting list when they are open, and, if you choose, posters of the
-newest titles (without names) and the servers' status with planned
-maintenance. Signed-in members go straight to their page.
+Admin → Site:
+- **Front page**: off by default (the address goes to sign-in). On, visitors
+  see the blocks you put in order: the top (title, text, sign-in/apply/
+  waiting-list buttons, a background picture, posters or two colours), text
+  (Markdown), a picture, posters, server status, questions and answers,
+  buttons with your own links (https:// or a path such as /p/rules), and links
+  to your pages. Posters are only shown when "Posters may be shown to
+  visitors" is on. Signed-in members always go to their page.
+- **Pages**: your own pages at `/p/<address>`, in Markdown, published or not,
+  and in the menu at the top of the front page if you like.
+- **Pictures**: PNG, JPEG or WebP up to 2 MB. They are public (like the
+  logo); each has an address you can use in pages: `![text](/site-images/…)`.
+- **Look**: theme, accent colour, font, animations, logo, app icon (square,
+  at least 192 px; cut to the middle), the background of the sign-in page
+  (the theme's, a picture, posters or two colours; also on invitations,
+  applying and the waiting list if you like), and **own CSS** added last to
+  every page.
 
 ## Planned maintenance
 
@@ -158,16 +170,15 @@ and/or as a banner on their page until a date.
 
 ## Look
 
-Settings → General → **Theme**: Streaming (dark, posters, glass cards; the
+Site → Look → **Theme**: Streaming (dark, posters, glass cards; the
 default), Midnight (navy cards, like Wizarr) or Classic (light or dark, as
 before 0.11). Streaming and Midnight show members and invitations as cards.
-The accent colour and logo below are used in every theme; without an accent
-colour each theme has its own. Posters behind the sign-in page only show
-when "Show posters" is on for the front page.
+The accent colour, font, logo (PNG, JPEG or WebP, at most 300 KB) and app
+icon are used in every theme; without an accent colour each theme has its
+own. With the theme's own background, Streaming shows posters behind sign-in
+only when "Posters may be shown to visitors" is on (Site → Front page).
 
-
-Admin → Settings → General: an accent colour and a logo (PNG, JPEG or WebP,
-at most 300 KB). **Tell me when a new Clubarr is out** checks GitHub's
+Settings → General: **Tell me when a new Clubarr is out** checks GitHub's
 public list of releases once a day and shows a notice on the dashboard.
 
 ## Reverse proxy
@@ -241,6 +252,14 @@ application with a private link in the mail (no account needed). Admin →
 Members → Tickets: answer, set the category, priority and who handles it,
 close or open again. The menu shows how many wait for an answer. Closed
 tickets are removed with old requests (Settings → Automation).
+
+## The club
+
+Members → Club (members see it as "Club"): what happens, members' posts and
+comments, and emoji reactions (only counts are shown). Members with access
+write; paused or ended members only read. After 3 reports a post is hidden
+until you decide under Admin → Members → Club posts (keep, hide, delete).
+Settings → Members turns posts off; the club then only shows what happens.
 
 ## Wishes, "In the club" and phone notifications
 
