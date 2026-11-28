@@ -74,13 +74,13 @@ class TicketResource extends Resource
             TextColumn::make('last_activity_at')->label(__('Last activity'))->since()->sortable(),
         ])
             ->defaultSort('last_activity_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $q) => $q->with(['user', 'mediaServer', 'assignee']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'mediaServer', 'assignee']))
             ->recordUrl(fn (Ticket $t) => ViewTicket::getUrl(['record' => $t]))
             ->filters([
                 SelectFilter::make('status')->label(__('Status'))->options(Ticket::statuses())->default('open'),
                 SelectFilter::make('category')->label(__('Category'))->options(Ticket::categories()),
                 SelectFilter::make('priority')->label(__('Priority'))->options(Ticket::priorities()),
-                Filter::make('mine')->label(__('Handled by me'))->query(fn (Builder $q) => $q->where('assigned_to', Auth::id())),
+                Filter::make('mine')->label(__('Handled by me'))->query(fn (Builder $query) => $query->where('assigned_to', Auth::id())),
                 SelectFilter::make('assigned_to')->label(__('Handled by'))->options(fn () => User::where('is_admin', true)->orderBy('name')->pluck('name', 'id')->all()),
             ]);
     }
