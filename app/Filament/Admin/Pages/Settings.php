@@ -6,20 +6,18 @@ use App\Enums\ServerType;
 use App\Filament\Admin\Concerns\FullAdminsOnly;
 use App\Filament\Admin\NavigationGroup;
 use App\Http\Middleware\ApplySiteLocale;
+use App\Models\ClubPost;
 use App\Models\Invitation;
 use App\Models\MediaServer;
 use App\Services\Audit;
 use App\Services\Backups;
-use App\Services\Branding;
 use App\Services\LoginGuard;
 use App\Services\SingleSignOn;
 use App\Services\SiteSettings;
-use App\Services\Theme;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -80,16 +78,13 @@ class Settings extends Page
         $values['oidc_enabled'] = ($values['oidc_enabled'] ?? '0') === '1';
         $values['member_invites_approval'] = ($values['member_invites_approval'] ?? '0') === '1';
         $values['link_existing'] = ($values['link_existing'] ?? '1') !== '0';
-        $values['animations'] = ($values['animations'] ?? '1') !== '0';
         $values['episode_alerts'] = ($values['episode_alerts'] ?? '1') !== '0';
         $values['status_page'] = ($values['status_page'] ?? '0') === '1';
         $values['wishes_enabled'] = ($values['wishes_enabled'] ?? '1') !== '0';
+        $values['club_posts'] = ($values['club_posts'] ?? '1') !== '0';
         $values['push_enabled'] = ($values['push_enabled'] ?? '1') !== '0';
         $values['switch_servers'] = array_values(array_filter(explode(',', (string) ($values['switch_servers'] ?? ''))));
         $values['apply_packages'] = array_values(array_filter((array) json_decode((string) ($values['apply_packages'] ?? ''), true), 'is_array'));
-        foreach (['landing_enabled' => '0', 'landing_posters' => '0', 'landing_status' => '1'] as $key => $default) {
-            $values[$key] = ($values[$key] ?? $default) === '1';
-        }
         $values['oidc_members'] = ($values['oidc_members'] ?? '0') === '1';
         $values['login_alerts'] = ($values['login_alerts'] ?? '1') !== '0';
         foreach (SiteSettings::SECRET as $secret) {
@@ -106,34 +101,11 @@ class Settings extends Page
                 Tab::make(__('General'))->key('general')->icon(Heroicon::OutlinedHome)->columns(2)->schema([
                     TextInput::make('site_name')->label(__('Name'))->required()->maxLength(60),
                     Select::make('locale')->label(__('Language'))->options(ApplySiteLocale::LOCALES)->required(),
+                    Text::make(__('Theme, colours, logo, font and backgrounds: Site → Look. The front page: Site → Front page.'))->columnSpanFull(),
                     Textarea::make('help_text')->label(__('Getting started text'))->rows(6)->maxLength(5000)->columnSpanFull()
                         ->helperText(__('Shown to members on their page: which apps to use, house rules, where to ask. Plain text.')),
-                    Select::make('theme')->label(__('Theme'))->options(Theme::options())->required()->columnSpanFull()
-                        ->helperText(__('The look of every page, for members and admins. Your accent colour and logo are used in all of them.')),
-                    Toggle::make('animations')->label(__('Animations'))->columnSpanFull()
-                        ->helperText(__('Cards and posters glide in, and confetti when someone opens an invitation and joins. Phones set to "reduce motion" never get them.')),
-                    ColorPicker::make('brand_color')->label(__('Accent colour'))->regex('/^#[0-9a-fA-F]{6}$/')
-                        ->helperText(__('Buttons and links, for admins and members. Empty: the theme\'s own.')),
-                    FileUpload::make('logo')->label(__('Logo'))->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(300)->storeFiles(false)
-                        ->helperText(__('PNG, JPEG or WebP, at most 300 KB; shown instead of the name. A wide logo about 4 times as wide as high looks best.'))
-                        ->hintAction(Action::make('removeLogo')->label(__('Remove the logo'))->color('danger')->requiresConfirmation()
-                            ->visible(fn () => Branding::logoUrl() !== null)
-                            ->action(function () {
-                                Branding::removeLogo();
-                                Audit::log('settings.logo_removed');
-                                $this->redirect(static::getUrl());
-                            })),
                     Toggle::make('update_check')->label(__('Tell me when a new Clubarr is out'))->columnSpanFull()
                         ->helperText(__('Once a day Clubarr reads the public list of releases on GitHub. Nothing about your Clubarr is sent.')),
-                ]),
-                Tab::make(__('Front page'))->key('front')->icon(Heroicon::OutlinedGlobeAlt)->schema([
-                    Toggle::make('landing_enabled')->label(__('Show a front page to visitors'))
-                        ->helperText(__('Off: the address goes straight to sign-in. On: visitors see a page with your name, logo and text, and buttons to sign in and, when open, to apply or join the waiting list. Signed-in members go straight to their page.')),
-                    Textarea::make('landing_text')->label(__('Text'))->rows(4)->maxLength(2000)->placeholder(__('e.g. "A small film club for friends and family."'))
-                        ->helperText(__('Plain text.')),
-                    Toggle::make('landing_posters')->label(__('Show posters of the newest films and series (no titles)'))
-                        ->helperText(__('Anyone with the address sees them, so only if you are fine with showing a little of the library.')),
-                    Toggle::make('landing_status')->label(__('Show whether the servers are online, and planned maintenance')),
                 ]),
                 Tab::make(__('Security'))->key('security')->icon(Heroicon::OutlinedShieldCheck)->schema([
                     Section::make(__('Single sign-on (OpenID Connect)'))->columns(2)
@@ -205,6 +177,8 @@ class Settings extends Page
                             ->helperText(__('Their users are paused; the time paused is added to their end date when they come back.')),
                         Toggle::make('episode_alerts')->label(__('Tell members about new episodes of their shows'))->columnSpanFull()
                             ->helperText(__('Daily, by mail and Discord: shows they watched lately that got something new. Each member can turn it off.')),
+                        Toggle::make('club_posts')->label(__('Members may write posts and comments in the club'))->columnSpanFull()
+                            ->helperText(__('Under Club, with their name. Members can report a post; after :count reports it is hidden until you look at it under Members → Club posts. Off: the club only shows what happens.', ['count' => ClubPost::HIDE_AFTER_REPORTS])),
                         Toggle::make('wishes_enabled')->label(__('Members may wish for titles and vote'))->columnSpanFull()
                             ->helperText(__('A Wishes page for members; you see the wishes under Members → Wishes, and the voters hear when you add one.')),
                         Toggle::make('push_enabled')->label(__('Members may get notifications on their phone'))->columnSpanFull()
@@ -278,18 +252,6 @@ class Settings extends Page
     public function save(): void
     {
         $data = $this->form->getState();
-        $logo = $data['logo'] ?? null;
-        unset($data['logo']);
-        if ($logo instanceof TemporaryUploadedFile) {
-            try {
-                Branding::storeLogo((string) $logo->get());
-                Audit::log('settings.logo_changed');
-            } catch (\RuntimeException $e) {
-                Notification::make()->title($e->getMessage())->danger()->send();
-
-                return;
-            }
-        }
         $was = app(SiteSettings::class)->get('admin_2fa_required');
         $data['admin_2fa_required'] = ! empty($data['admin_2fa_required']) ? '1' : '0';
         $data['update_check'] = ! empty($data['update_check']) ? '1' : '0';
@@ -297,17 +259,14 @@ class Settings extends Page
         $data['oidc_enabled'] = ! empty($data['oidc_enabled']) ? '1' : '0';
         $data['member_invites_approval'] = ! empty($data['member_invites_approval']) ? '1' : '0';
         $data['link_existing'] = ! empty($data['link_existing']) ? '1' : '0';
-        $data['animations'] = ! empty($data['animations']) ? '1' : '0';
         $data['episode_alerts'] = ! empty($data['episode_alerts']) ? '1' : '0';
         $data['status_page'] = ! empty($data['status_page']) ? '1' : '0';
         $data['wishes_enabled'] = ! empty($data['wishes_enabled']) ? '1' : '0';
+        $data['club_posts'] = ! empty($data['club_posts']) ? '1' : '0';
         $data['push_enabled'] = ! empty($data['push_enabled']) ? '1' : '0';
         $data['switch_servers'] = implode(',', array_map('intval', (array) ($data['switch_servers'] ?? [])));
         $data['apply_packages'] = json_encode(array_values(array_map(fn ($p) => ['label' => (string) ($p['label'] ?? ''), 'description' => (string) ($p['description'] ?? ''), 'template_id' => (int) ($p['template_id'] ?? 0)],
             array_filter((array) ($data['apply_packages'] ?? []), 'is_array')))) ?: '[]';
-        foreach (['landing_enabled', 'landing_posters', 'landing_status'] as $key) {
-            $data[$key] = ! empty($data[$key]) ? '1' : '0';
-        }
         $data['oidc_members'] = ! empty($data['oidc_members']) ? '1' : '0';
         $data['login_alerts'] = ! empty($data['login_alerts']) ? '1' : '0';
         foreach (SiteSettings::SECRET as $secret) {

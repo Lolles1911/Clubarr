@@ -72,7 +72,7 @@ class MyAccess extends Dashboard
         return [];
     }
 
-    /** @return list<array{icon: string, text: string, when: CarbonInterface|null}> */
+    /** @return list<array{kind: string, id: int|null, icon: string, text: string, body: string|null, url: string|null, when: CarbonInterface|null}> */
     #[Unexposed]
     public function activity(): array
     {

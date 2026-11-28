@@ -4,7 +4,10 @@ use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Models\Maintenance;
 use App\Models\MediaServer;
 use App\Models\ServerCheck;
+use App\Models\SiteImage;
 use App\Services\Branding;
+use App\Services\Landing;
+use App\Services\SiteImages;
 use App\Services\SiteSettings;
 use App\Services\Theme;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -19,6 +22,10 @@ Route::get('/manifest.webmanifest', function () {
     $icons = $logo !== null && in_array($logo['type'], ['image/png', 'image/webp'], true)
         ? [['src' => Branding::logoUrl(), 'sizes' => 'any', 'type' => $logo['type'], 'purpose' => 'any']]
         : [];
+    $own = SiteImage::urlFor((string) app(SiteSettings::class)->get('app_icon'));
+    if ($own !== null) {
+        $icons = [['src' => $own, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable']];
+    }
     $icons[] = ['src' => asset('clubarr-icon.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'];
     $icons[] = ['src' => asset('clubarr-icon.svg'), 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any'];
 
@@ -45,3 +52,15 @@ Route::get('/status', function () {
 // Leaving the newsletter: a signed link, no sign-in; mail programs post to it for one-click unsubscribe (no CSRF token there).
 Route::match(['get', 'post'], '/newsletter/leave/{user}', NewsletterUnsubscribeController::class)
     ->middleware(['signed:relative', 'throttle:20,1'])->withoutMiddleware(ValidateCsrfToken::class)->whereNumber('user')->name('newsletter.unsubscribe');
+
+// The admin's pictures (backgrounds, front page, app icon): public, like the logo.
+Route::get('/site-images/{key}', function (string $key) {
+    $image = SiteImages::get($key);
+    abort_if($image === null, 404);
+
+    return response($image['body'], 200, ['Content-Type' => $image['type'], 'Cache-Control' => 'public, max-age=2592000, immutable', 'X-Content-Type-Options' => 'nosniff',
+        'Content-Security-Policy' => "default-src 'none'"]);
+})->where('key', '[A-Za-z0-9]{24}')->name('site-image');
+
+// The admin's own pages (Site → Pages), when published.
+Route::get('/p/{slug}', fn (string $slug) => app(Landing::class)->page($slug))->where('slug', '[a-z0-9-]{1,60}')->name('site-page');

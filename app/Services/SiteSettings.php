@@ -55,6 +55,21 @@ class SiteSettings
         'push_enabled' => '1',
         'push_public_key' => '',
         'push_private_key' => '',
+        // Behind sign-in (and, with bg_everywhere, invitations and applying): theme | image | posters | gradient.
+        'bg_mode' => 'theme',
+        'bg_image' => '',
+        'bg_from' => '',
+        'bg_to' => '',
+        'bg_everywhere' => '0',
+        // A font of Theme::FONTS instead of the theme's ('' = the theme's).
+        'font' => '',
+        // The app icon (a site image key; '' = Clubarr's) and the admin's own CSS for every page.
+        'app_icon' => '',
+        'custom_css' => '',
+        // The front page's blocks (JSON, see Landing); '' = made from the old settings.
+        'landing_blocks' => '',
+        // Members may write posts in the club ('1') or not ('0').
+        'club_posts' => '1',
         // Members may wish for titles and vote ('1') or not ('0').
         'wishes_enabled' => '1',
         // Sent mails are kept (encrypted) this many days in the mail log. 0: no log.

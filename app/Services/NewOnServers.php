@@ -144,7 +144,8 @@ class NewOnServers
         }
         usort($rows, fn ($a, $b) => $b['added'] <=> $a['added']);
         $out = $this->register(array_slice($rows, 0, $count));
-        session()->put('join.poster_keys', array_column($out, 'key'));
+        // Added to the ones already allowed: a page can show posters in more than one place.
+        session()->put('join.poster_keys', array_slice(array_values(array_unique(array_merge((array) session('join.poster_keys', []), array_column($out, 'key')))), -60));
 
         return $out;
     }

@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use App\Filament\App\Pages\Club as ClubPage;
+use App\Filament\App\Pages\MyAccess;
+use App\Filament\App\Pages\Wishes as WishesPage;
 use App\Models\Announcement;
 use App\Models\Maintenance;
 use App\Models\User;
@@ -10,33 +13,40 @@ use Carbon\CarbonInterface;
 use Throwable;
 
 /**
- * "In the club" on a member's page: what happened lately. Never who
+ * What happened lately, for "In the club" and the club page. Never who
  * watched what, and no other member's name: wishes, messages to them,
- * maintenance on their servers, and counts.
+ * maintenance on their servers, and counts. (Members' own posts are in the
+ * club, with their name: they chose to write them.)
  */
 class ActivityFeed
 {
-    /** @return list<array{icon: string, text: string, when: CarbonInterface|null}> newest first, at most 8 */
-    public function for(User $member): array
+    /**
+     * @return list<array{kind: string, id: int|null, icon: string, text: string, body: string|null, url: string|null, when: CarbonInterface|null}>
+     *                                                                                                                                              newest first
+     */
+    public function for(User $member, int $limit = 8): array
     {
         $servers = $member->serverAccounts()->pluck('media_server_id')->all();
         $items = [];
         $week = now()->subWeek();
+        $item = fn (string $kind, ?int $id, string $icon, string $text, ?CarbonInterface $when, ?string $url = null, ?string $body = null) => compact('kind', 'id', 'icon', 'text', 'body', 'url', 'when');
 
         if (Wishes::enabled()) {
             foreach (Wish::where('status', 'added')->where('decided_at', '>', now()->subDays(14))->latest('decided_at')->limit(4)->get() as $wish) {
-                $items[] = ['icon' => 'heroicon-o-star', 'text' => __(':title was wished for and is on the server now', ['title' => $wish->title]), 'when' => $wish->decided_at];
+                $items[] = $item('wish_added', $wish->id, 'heroicon-o-star', (string) __(':title was wished for and is on the server now', ['title' => $wish->title]), $wish->decided_at, WishesPage::getUrl(panel: 'app'));
             }
             foreach (Wish::where('status', 'open')->where('created_at', '>', $week)->latest()->limit(3)->get() as $wish) {
-                $items[] = ['icon' => 'heroicon-o-hand-thumb-up', 'text' => trans_choice('New wish: :title (:count vote)|New wish: :title (:count votes)', $wish->votes, ['title' => $wish->title]), 'when' => $wish->created_at];
+                $items[] = $item('wish_new', $wish->id, 'heroicon-o-hand-thumb-up', (string) trans_choice('New wish: :title (:count vote)|New wish: :title (:count votes)', $wish->votes, ['title' => $wish->title]), $wish->created_at, WishesPage::getUrl(panel: 'app'));
             }
         }
         foreach (Announcement::whereNotNull('sent_at')->where('sent_at', '>', now()->subDays(14))
             ->where(fn ($q) => $q->whereNull('media_server_id')->orWhereIn('media_server_id', $servers))->latest('sent_at')->limit(3)->get() as $message) {
-            $items[] = ['icon' => 'heroicon-o-megaphone', 'text' => __('Message: :title', ['title' => $message->title]), 'when' => $message->sent_at];
+            $items[] = $item('message', $message->id, 'heroicon-o-megaphone', (string) __('Message: :title', ['title' => $message->title]), $message->sent_at,
+                ClubPage::canAccess() ? ClubPage::getUrl(panel: 'app').'#message-'.$message->id : null, $message->body);
         }
         foreach (Maintenance::upcoming()->filter(fn (Maintenance $m) => $m->media_server_id === null || in_array($m->media_server_id, $servers, true)) as $planned) {
-            $items[] = ['icon' => 'heroicon-o-wrench-screwdriver', 'text' => __('Planned maintenance: :when', ['when' => $planned->describe()]), 'when' => $planned->created_at];
+            $items[] = $item('maintenance', $planned->id, 'heroicon-o-wrench-screwdriver', (string) __('Planned maintenance: :when', ['when' => $planned->describe()]), $planned->created_at,
+                app(SiteSettings::class)->get('status_page') === '1' ? route('status') : null);
         }
         try {
             $new = count(app(NewOnServers::class)->addedSince($member, $week));
@@ -44,15 +54,15 @@ class ActivityFeed
             $new = 0;
         }
         if ($new > 0) {
-            $items[] = ['icon' => 'heroicon-o-film', 'text' => trans_choice(':count new title on your servers this week|:count new titles on your servers this week', $new), 'when' => null];
+            $items[] = $item('new_titles', null, 'heroicon-o-film', (string) trans_choice(':count new title on your servers this week|:count new titles on your servers this week', $new), null, MyAccess::getUrl(panel: 'app'));
         }
         $joined = User::members()->where('created_at', '>', $week)->where('id', '!=', $member->id)->count();
         if ($joined > 0) {
-            $items[] = ['icon' => 'heroicon-o-user-plus', 'text' => trans_choice(':count new member this week|:count new members this week', $joined), 'when' => null];
+            $items[] = $item('new_members', null, 'heroicon-o-user-plus', (string) trans_choice(':count new member this week|:count new members this week', $joined), null);
         }
 
         usort($items, fn ($a, $b) => ($b['when']?->getTimestamp() ?? PHP_INT_MAX) <=> ($a['when']?->getTimestamp() ?? PHP_INT_MAX));
 
-        return array_map(fn (array $i) => ['icon' => $i['icon'], 'text' => (string) $i['text'], 'when' => $i['when']], array_slice($items, 0, 8));
+        return array_slice($items, 0, $limit);
     }
 }
