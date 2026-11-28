@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\App\Pages\Apply;
 use App\Filament\App\Pages\ClaimAccount;
+use App\Filament\App\Pages\GuestTicket;
 use App\Filament\App\Pages\Help;
 use App\Filament\App\Pages\InviteFriend;
 use App\Filament\App\Pages\Join;
@@ -88,6 +89,7 @@ class AppPanelProvider extends PanelProvider
                     return response($logo['body'], 200, ['Content-Type' => $logo['type'], 'Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
                 })->name('logo');
                 Route::get('/claim/{code}', ClaimAccount::class)->name('claim')->where('code', '[A-Za-z0-9\-]{1,80}');
+                Route::get('/ticket/{token}', GuestTicket::class)->name('ticket.guest')->where('token', '[A-Za-z0-9]{40}');
             })
             ->authenticatedRoutes(function () {
                 Route::get('/posters/{key}', [MediaImageController::class, 'poster'])->name('poster');

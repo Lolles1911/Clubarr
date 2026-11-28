@@ -7,8 +7,8 @@ use App\Models\AuditLog;
 use App\Models\ExtensionRequest;
 use App\Models\Invitation;
 use App\Models\KnownDevice;
-use App\Models\ProblemReport;
 use App\Models\ServerCheck;
+use App\Models\Ticket;
 use App\Models\WaitlistEntry;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -42,7 +42,7 @@ class Retention
             $before = now()->subDays($req);
             $removed['requests'] = ExtensionRequest::where('status', '!=', 'pending')->where('decided_at', '<', $before)->delete()
                 + AccessRequest::where('status', '!=', 'pending')->where('decided_at', '<', $before)->delete()
-                + ProblemReport::where('status', 'closed')->where('updated_at', '<', $before)->delete()
+                + Ticket::where('status', 'closed')->where('last_activity_at', '<', $before)->delete()
                 + WaitlistEntry::whereIn('status', ['joined', 'expired', 'removed'])->where('updated_at', '<', $before)->delete();
         }
         ServerCheck::where('checked_at', '<', now()->subDays(90))->delete();

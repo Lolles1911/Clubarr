@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\ExtensionRequest;
-use App\Models\ProblemReport;
 use App\Models\User;
 use App\Notifications\MemberNote;
 use Illuminate\Support\Facades\Auth;
@@ -59,26 +58,6 @@ class MemberRequests
         $request->forceFill(['status' => 'declined', 'decided_by' => Auth::id(), 'decided_at' => now()])->save();
         Audit::log('extension.declined', $request->user);
         self::tell($request->user, __('About your request for more time'), filled($reason) ? (string) $reason : __('Your access will not be extended this time.'));
-    }
-
-    public function report(User $user, ?int $serverId, string $subject, string $body): ProblemReport
-    {
-        if ($serverId !== null && ! $user->serverAccounts()->where('media_server_id', $serverId)->exists()) {
-            $serverId = null; // only one of the member's own servers
-        }
-        $report = new ProblemReport(['media_server_id' => $serverId, 'subject' => mb_substr(trim($subject), 0, 150), 'body' => mb_substr(trim($body), 0, 4000)]);
-        $report->user_id = $user->id;
-        $report->save();
-        Audit::log('problem.reported', $report, ['member' => $user->name, 'subject' => $report->subject], $user->id);
-
-        return $report;
-    }
-
-    public function reply(ProblemReport $report, string $reply, bool $close): void
-    {
-        $report->forceFill(['reply' => mb_substr(trim($reply), 0, 4000), 'replied_at' => now(), 'status' => $close ? 'closed' : 'open'])->save();
-        Audit::log('problem.replied', $report, ['closed' => $close]);
-        self::tell($report->user, __('Answer: :subject', ['subject' => $report->subject]), $report->reply);
     }
 
     /** A plain-text note to a member by mail (when mail is set up); never throws. */

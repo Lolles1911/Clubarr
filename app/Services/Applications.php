@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AccessRequest;
 use App\Models\Invitation;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\PlainNote;
 use Illuminate\Support\Facades\Auth;
@@ -79,6 +80,22 @@ class Applications
         $request->answers = collect(self::questions())->map(fn (string $q, int $i) => ['q' => $q, 'a' => mb_substr(trim((string) ($answers[$i] ?? '')), 0, 1000)])->all() ?: null;
         $request->save();
         Audit::log('access.requested', $request, ['name' => $request->name], null);
+        // A conversation about it: the applicant follows and answers through a private link.
+        $body = collect($request->answers ?? [])->map(fn (array $qa) => $qa['q']."\n".$qa['a'])->push($request->message)->filter()->implode("\n\n");
+        app(Tickets::class)->forApplication($request, $body !== '' ? $body : __('(No message.)'));
+    }
+
+    /** Closes the application's conversation with a last word from us. */
+    private function closeConversation(AccessRequest $request, string $text): bool
+    {
+        $ticket = Ticket::where('access_request_id', $request->id)->first();
+        if ($ticket === null || $ticket->status === 'closed') {
+            return false;
+        }
+        app(Tickets::class)->reply($ticket, Auth::user() instanceof User ? Auth::user() : null, $text, true);
+        app(Tickets::class)->close($ticket, Auth::user() instanceof User ? Auth::user() : null);
+
+        return true;
     }
 
     /**
@@ -130,13 +147,15 @@ class Applications
         $request->forceFill(['status' => 'approved', 'invitation_id' => $invitation->id, 'decided_by' => $by?->id, 'decided_at' => now()])->save();
         Audit::log('access.approved', $request, ['name' => $request->name]);
         $maker->send($invitation, $code, $request->email, null, $by);
+        $this->closeConversation($request, __('Welcome! Your invitation is on its way by mail.'));
     }
 
     public function decline(AccessRequest $request, ?string $reason): void
     {
         $request->forceFill(['status' => 'declined', 'decided_by' => Auth::id(), 'decided_at' => now()])->save();
         Audit::log('access.declined', $request, ['name' => $request->name]);
-        if (filled($reason) && app(SiteSettings::class)->get('mail_enabled') === '1') {
+        $told = $this->closeConversation($request, filled($reason) ? (string) $reason : __('Sorry, not this time.'));
+        if (! $told && filled($reason) && app(SiteSettings::class)->get('mail_enabled') === '1') {
             try {
                 Notification::route('mail', $request->email)->notify(new PlainNote(__('About your application'), $request->name, (string) $reason));
             } catch (Throwable $e) {

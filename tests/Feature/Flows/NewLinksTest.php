@@ -4,14 +4,18 @@ namespace Tests\Feature\Flows;
 
 use App\Enums\AccountStatus;
 use App\Enums\ServerType;
+use App\Filament\App\Pages\Apply;
+use App\Filament\App\Pages\GuestTicket;
 use App\Filament\App\Pages\Join;
 use App\Filament\App\Pages\MyAccess;
 use App\Models\AccessRequest;
 use App\Models\Invitation;
 use App\Models\MediaServer;
 use App\Models\ServerAccount;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\InvitationLink;
+use App\Notifications\TicketNote;
 use App\Services\Applications;
 use App\Services\SiteSettings;
 use Filament\Facades\Filament;
@@ -76,5 +80,34 @@ class NewLinksTest extends TestCase
 
         Livewire::test(MyAccess::class)->callAction('newClaim', [], ['account' => $account->id])->assertNotified();
         $this->assertNotSame('http://silo.local/invite/OLD', $account->fresh()->claim_url);
+    }
+
+    public function test_an_applicant_follows_and_answers_their_application_by_a_private_link(): void
+    {
+        Notification::fake();
+        app(SiteSettings::class)->set(['apply_enabled' => '1']);
+        Livewire::test(Apply::class)->fillForm(['name' => 'Sam', 'email' => 'sam@example.com', 'message' => 'Anna sent me'])->call('join');
+
+        $ticket = Ticket::sole();
+        $this->assertSame(['application', 'Sam', 1], [$ticket->category, $ticket->guest_name, $ticket->messages()->count()]);
+        $link = null;
+        Notification::assertSentOnDemand(TicketNote::class, function ($n) use (&$link) {
+            $link = (fn () => $this->link)->call($n);
+
+            return true;
+        });
+        $token = basename((string) $link);
+        $this->get('/ticket/'.$token)->assertOk()->assertSee('Anna sent me');
+        $this->get('/ticket/'.str_repeat('x', 40))->assertNotFound();
+
+        Livewire::test(GuestTicket::class, ['token' => $token])->fillForm(['body' => 'Any news?'])->call('answer');
+        $this->assertSame(['open', 2], [$ticket->fresh()->status, $ticket->messages()->count()]);
+
+        $this->actingAs($this->admin);
+        app(Applications::class)->decline(AccessRequest::sole(), 'Full right now.');
+        $this->assertSame('closed', $ticket->fresh()->status);
+        $this->assertSame('Full right now.', $ticket->messages()->reorder('id', 'desc')->first()->body);
+        // The old link was replaced when we answered.
+        $this->get('/ticket/'.$token)->assertNotFound();
     }
 }

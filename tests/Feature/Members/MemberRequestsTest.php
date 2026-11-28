@@ -5,19 +5,19 @@ namespace Tests\Feature\Members;
 use App\Enums\AccountStatus;
 use App\Enums\ServerType;
 use App\Filament\Admin\Resources\ExtensionRequests\Pages\ListExtensionRequests;
-use App\Filament\Admin\Resources\ProblemReports\Pages\ListProblemReports;
+use App\Filament\Admin\Resources\Tickets\Pages\ViewTicket;
 use App\Filament\App\Pages\Help;
 use App\Filament\App\Pages\MyAccess;
 use App\Filament\Pages\Auth\Profile;
 use App\Models\ExtensionRequest;
 use App\Models\MediaServer;
-use App\Models\ProblemReport;
 use App\Models\ServerAccount;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Notifications\MemberNote;
 use App\Notifications\WeeklyNew;
-use App\Services\MemberRequests;
 use App\Services\SiteSettings;
+use App\Services\Tickets;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -78,28 +79,33 @@ class MemberRequestsTest extends TestCase
         Notification::assertSentTo($this->anna, MemberNote::class);
     }
 
-    public function test_a_problem_is_reported_answered_by_mail_and_shown_to_the_member_only(): void
+    public function test_a_ticket_goes_back_and_forth_and_is_shown_to_the_member_only(): void
     {
         Notification::fake();
+        Queue::fake();
         $other = MediaServer::create(['type' => ServerType::Jellyfin, 'name' => 'Not hers', 'url' => 'http://x.local', 'api_key' => 'k']);
         $this->asMember();
-        Livewire::test(Help::class)->callAction('report', ['server' => $other->id, 'subject' => 'x', 'body' => 'y'])->assertHasActionErrors(['server']);
-        $this->assertNull(app(MemberRequests::class)->report($this->anna, $other->id, 'x', 'y')->media_server_id); // not one of her servers
-        ProblemReport::query()->delete();
-        Livewire::test(Help::class)->callAction('report', ['server' => $this->server->id, 'subject' => 'Dune won\'t play', 'body' => 'Spinner forever']);
-        $report = ProblemReport::sole();
-        $this->assertSame($this->server->id, $report->media_server_id);
+        Livewire::test(Help::class)->callAction('report', ['category' => 'playback', 'server' => $other->id, 'subject' => 'x', 'body' => 'y'])->assertHasActionErrors(['server']);
+        $this->assertNull(app(Tickets::class)->open($this->anna, 'playback', 'x', 'y', $other->id)->media_server_id); // not one of her servers
+        Ticket::query()->delete();
+        Livewire::test(Help::class)->callAction('report', ['category' => 'playback', 'server' => $this->server->id, 'subject' => 'Dune won\'t play', 'body' => 'Spinner forever']);
+        $ticket = Ticket::sole();
+        $this->assertSame([$this->server->id, 'open'], [$ticket->media_server_id, $ticket->status]);
 
         $this->asAdmin();
-        Livewire::test(ListProblemReports::class)->callAction(TestAction::make('reply')->table($report), ['reply' => 'Fixed it, try again', 'close' => true]);
+        Livewire::test(ViewTicket::class, ['record' => $ticket->id])->callAction('answer', ['body' => 'Fixed it, try again'])->assertHasNoActionErrors();
         Notification::assertSentTo($this->anna, MemberNote::class);
+        $this->assertSame(['answered', $this->admin->id], [$ticket->fresh()->status, $ticket->fresh()->assigned_to]);
+
+        $this->asMember();
+        Livewire::test(Help::class)->assertSee('Fixed it, try again')->callAction('answer', ['body' => 'Works now, thanks'], ['ticket' => $ticket->id]);
+        $this->assertSame(['open', 3], [$ticket->fresh()->status, $ticket->messages()->count()]);
 
         $bo = User::create(['name' => 'Bo', 'email' => 'bo@example.com', 'password' => 'x']);
         $this->actingAs($bo);
         Filament::setCurrentPanel('app');
-        Livewire::test(Help::class)->assertDontSee('Dune');
-        $this->asMember();
-        Livewire::test(Help::class)->assertSee('Fixed it, try again');
+        Livewire::test(Help::class)->assertDontSee('Dune')->callAction('answer', ['body' => 'Not mine'], ['ticket' => $ticket->id]);
+        $this->assertSame(3, $ticket->messages()->count());
     }
 
     public function test_a_member_can_delete_their_account_with_their_password(): void

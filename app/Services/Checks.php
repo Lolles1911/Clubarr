@@ -7,13 +7,13 @@ use App\Filament\Admin\Resources\AccessRequests\AccessRequestResource;
 use App\Filament\Admin\Resources\ExtensionRequests\ExtensionRequestResource;
 use App\Filament\Admin\Resources\Invitations\InvitationResource;
 use App\Filament\Admin\Resources\MediaServers\MediaServerResource;
-use App\Filament\Admin\Resources\ProblemReports\ProblemReportResource;
+use App\Filament\Admin\Resources\Tickets\TicketResource;
 use App\Filament\Admin\Resources\Users\UserResource;
 use App\Models\AccessRequest;
 use App\Models\ExtensionRequest;
 use App\Models\Invitation;
 use App\Models\MediaServer;
-use App\Models\ProblemReport;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +76,7 @@ class Checks
         $pending = [
             [AccessRequest::where('status', 'pending')->count(), __('applications'), AccessRequestResource::getUrl()],
             [ExtensionRequest::where('status', 'pending')->count(), __('requests for more time'), ExtensionRequestResource::getUrl()],
-            [ProblemReport::where('status', 'open')->whereNull('replied_at')->count(), __('problems without an answer'), ProblemReportResource::getUrl()],
+            [Ticket::where('status', 'open')->count(), __('tickets waiting for an answer'), TicketResource::getUrl()],
             [Invitation::where('awaiting_approval', true)->whereNull('revoked_at')->count(), __('invitations waiting for approval'), InvitationResource::getUrl()],
         ];
         foreach ($pending as [$count, $what, $url]) {
