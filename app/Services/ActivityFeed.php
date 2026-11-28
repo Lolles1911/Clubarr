@@ -6,7 +6,7 @@ use App\Models\Announcement;
 use App\Models\Maintenance;
 use App\Models\User;
 use App\Models\Wish;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Throwable;
 
 /**
@@ -16,7 +16,7 @@ use Throwable;
  */
 class ActivityFeed
 {
-    /** @return list<array{icon: string, text: string, when: Carbon|null}> newest first, at most 8 */
+    /** @return list<array{icon: string, text: string, when: CarbonInterface|null}> newest first, at most 8 */
     public function for(User $member): array
     {
         $servers = $member->serverAccounts()->pluck('media_server_id')->all();
@@ -53,6 +53,6 @@ class ActivityFeed
 
         usort($items, fn ($a, $b) => ($b['when']?->getTimestamp() ?? PHP_INT_MAX) <=> ($a['when']?->getTimestamp() ?? PHP_INT_MAX));
 
-        return array_slice($items, 0, 8);
+        return array_map(fn (array $i) => ['icon' => $i['icon'], 'text' => (string) $i['text'], 'when' => $i['when']], array_slice($items, 0, 8));
     }
 }

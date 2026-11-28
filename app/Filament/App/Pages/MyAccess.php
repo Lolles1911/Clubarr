@@ -24,6 +24,7 @@ use App\Services\MemberRequests;
 use App\Services\NewOnServers;
 use App\Services\SiteSettings;
 use App\Services\Watching;
+use Carbon\CarbonInterface;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use DanHarrin\LivewireRateLimiting\WithRateLimiting;
 use Filament\Actions\Action;
@@ -36,7 +37,6 @@ use Filament\Pages\Dashboard;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
@@ -72,7 +72,7 @@ class MyAccess extends Dashboard
         return [];
     }
 
-    /** @return list<array{icon: string, text: string, when: Carbon|null}> */
+    /** @return list<array{icon: string, text: string, when: CarbonInterface|null}> */
     #[Unexposed]
     public function activity(): array
     {
