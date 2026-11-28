@@ -9,6 +9,7 @@ enum NavigationGroup: string implements HasLabel
 {
     case Members = 'members';
     case Servers = 'servers';
+    case Mail = 'mail';
     case Insights = 'insights';
     case System = 'system';
 
@@ -17,6 +18,7 @@ enum NavigationGroup: string implements HasLabel
         return match ($this) {
             self::Members => __('Members'),
             self::Servers => __('Servers'),
+            self::Mail => __('Mail'),
             self::Insights => __('Insights'),
             self::System => __('System'),
         };

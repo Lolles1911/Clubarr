@@ -2,7 +2,7 @@
 
 namespace App\Filament\Admin\Widgets;
 
-use App\Filament\Admin\Pages\Settings;
+use App\Filament\Admin\Pages\MailSettings;
 use App\Filament\Admin\Resources\Invitations\InvitationResource;
 use App\Filament\Admin\Resources\MediaServers\MediaServerResource;
 use App\Models\Invitation;
@@ -24,7 +24,7 @@ class GettingStarted extends Widget
     {
         return [
             ['done' => MediaServer::exists(), 'label' => __('Add your media server'), 'url' => MediaServerResource::getUrl('create')],
-            ['done' => app(SiteSettings::class)->get('mail_enabled') === '1', 'label' => __('Set up mail (for welcome mails and password links)'), 'url' => Settings::getUrl()],
+            ['done' => app(SiteSettings::class)->get('mail_enabled') === '1', 'label' => __('Set up mail (for welcome mails and password links)'), 'url' => MailSettings::getUrl()],
             ['done' => Invitation::exists(), 'label' => __('Make your first invitation'), 'url' => InvitationResource::getUrl('create')],
         ];
     }

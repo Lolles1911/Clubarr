@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Filament\Admin\Pages\MailSettings;
 use App\Filament\Admin\Pages\Settings;
 use App\Filament\Admin\Resources\AccessRequests\AccessRequestResource;
 use App\Filament\Admin\Resources\ExtensionRequests\ExtensionRequestResource;
@@ -49,7 +50,7 @@ class Checks
         } catch (Throwable) {
         }
         if ($s->get('mail_enabled') !== '1') {
-            $add('warn', __('Mail is off'), __('No welcome mails, password links, reminders or invitations by mail.'), Settings::getUrl(['tab' => 'mail']));
+            $add('warn', __('Mail is off'), __('No welcome mails, password links, reminders or invitations by mail.'), MailSettings::getUrl());
         }
         if (! str_starts_with((string) config('app.url'), 'https://')) {
             $add('warn', __('Not on https'), __('APP_URL is :url. Behind a reverse proxy with https, set APP_URL and SESSION_SECURE_COOKIE=true.', ['url' => (string) config('app.url')]));

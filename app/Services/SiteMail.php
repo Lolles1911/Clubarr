@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\HtmlString;
 
 /** Uses the mail settings from the admin (Settings → Mail) instead of the .env fallback. */
 class SiteMail
@@ -30,5 +31,31 @@ class SiteMail
             'mail.from.name' => $s->get('mail_from_name') ?: $s->get('site_name'),
         ]);
         Mail::purge('clubarr');
+    }
+
+    /**
+     * What every mail shows: the name or logo, the accent colour, the
+     * signature and the small print. All of it is escaped where it is used.
+     *
+     * @return array{site: string, logo: ?string, color: string, signature: string, footer: string}
+     */
+    public static function look(): array
+    {
+        $s = app(SiteSettings::class);
+        $site = (string) $s->get('site_name');
+
+        return [
+            'site' => $site,
+            'logo' => Branding::logoUrl() !== null ? url(Branding::logoUrl()) : null,
+            'color' => Theme::accentHex(),
+            'signature' => trim((string) $s->get('mail_signature')) ?: __('Regards,')."\n".$site,
+            'footer' => trim((string) $s->get('mail_footer')),
+        ];
+    }
+
+    /** Plain text as HTML lines, escaped. */
+    public static function lines(string $text): HtmlString
+    {
+        return new HtmlString(nl2br(e($text), false));
     }
 }

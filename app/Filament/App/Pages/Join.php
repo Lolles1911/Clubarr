@@ -13,6 +13,7 @@ use App\Models\MediaServer;
 use App\Models\User;
 use App\Models\WizardStep;
 use App\Services\Applications;
+use App\Services\Audit;
 use App\Services\ExistingUsers;
 use App\Services\InvitationProblem;
 use App\Services\NewOnServers;
@@ -25,6 +26,7 @@ use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use DanHarrin\LivewireRateLimiting\WithRateLimiting;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -168,16 +170,11 @@ class Join extends SimplePage
             $guest ? TextInput::make('name')->label(__('Your name'))->required()->maxLength(100) : null,
             $guest ? TextInput::make('email')->label(__('Email'))->email()->required()->maxLength(190)
                 ->unique(User::class, 'email')->validationMessages(['unique' => __('An account with this email exists. Sign in first, then open the invitation link again.')]) : null,
-            $linkable ? Toggle::make('existing')->label(__('I already have a user on :servers', ['servers' => implode(', ', $linkable)]))->live()
-                ->helperText(__('Sign in with it below instead of making a new one. The password is only checked by the server, never kept.')) : null,
-            $linkable ? TextInput::make('existing_username')->label(__('Your user name there'))->required()->maxLength(100)->visible(fn (Get $get) => (bool) $get('existing')) : null,
-            $linkable ? TextInput::make('existing_password')->label(__('Your password there'))->password()->required()->maxLength(200)->visible(fn (Get $get) => (bool) $get('existing')) : null,
             $linkable !== [] ? Toggle::make('existing')->label(__('I already have a user on :servers', ['servers' => implode(', ', $linkable)]))->live()
                 ->helperText(__('Sign in with it below instead of making a new one. The password is only checked by the server, never kept.')) : null,
             $linkable !== [] ? TextInput::make('existing_username')->label(__('Your user name there'))->required()->maxLength(100)->visible(fn (Get $get) => (bool) $get('existing')) : null,
             $linkable !== [] ? TextInput::make('existing_password')->label(__('Your password there'))->password()->required()->maxLength(200)->visible(fn (Get $get) => (bool) $get('existing')) : null,
             $needsUsername ? TextInput::make('username')->label(__('User name for watching'))->required()->minLength(3)->maxLength(32)
-                ->hidden(fn (Get $get) => (bool) $get('existing'))
                 ->hidden(fn (Get $get) => (bool) $get('existing') && count($linkable) === count($this->serversNeeding(CreatesUsers::class)))
                 ->regex('/^[A-Za-z0-9._-]+$/')->helperText(__('Letters, digits, dot, dash and underscore. You sign in to the apps with it.')) : null,
             $guest || $needsUsername ? TextInput::make('password')->label(__('Password'))->password()->revealable()->required()
@@ -186,6 +183,9 @@ class Join extends SimplePage
                 ->helperText($guest && $needsUsername ? __('For your account here and for watching.') : null) : null,
             $guest || $needsUsername ? TextInput::make('password_confirmation')->label(__('Password again'))->password()->revealable()->required()->dehydrated(false)
                 ->hidden(fn (Get $get) => ! $guest && (bool) $get('existing')) : null,
+            // Off unless they tick it; members who already get it keep it.
+            app(SiteSettings::class)->get('mail_enabled') === '1' && ! (Filament::auth()->user()?->newsletter ?? false)
+                ? Checkbox::make('newsletter')->label(__('Send me the newsletter'))->helperText(__('Now and then, by mail. You can stop it on your page or from any newsletter.')) : null,
         ]));
 
         // What is waiting, the admin's own steps (the wizard, "before"), then the account. (After joining: Get started.)
@@ -398,6 +398,10 @@ class Join extends SimplePage
             return null;
         }
 
+        if (! empty($data['newsletter']) && ! $user->newsletter) {
+            $user->forceFill(['newsletter' => true])->save();
+            Audit::log('newsletter.subscribed', $user, [], $user->id);
+        }
         session()->forget(['join.plex.done', 'join.plex.pin']);
         if (! $existing) {
             Filament::auth()->login($user);

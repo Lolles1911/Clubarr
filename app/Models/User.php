@@ -29,6 +29,7 @@ use SensitiveParameter;
  * @property string|null $admin_role null: a full admin; 'moderator' (see AdminRole)
  * @property Carbon|null $self_paused_at
  * @property bool $episode_alerts
+ * @property bool $newsletter
  * @property Carbon|null $episodes_told_at
  * @property Carbon|null $self_pause_until
  * @property Carbon|null $access_expires_at
@@ -71,6 +72,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'access_expires_at' => 'datetime',
             'self_paused_at' => 'datetime',
             'episode_alerts' => 'boolean',
+            'newsletter' => 'boolean',
             'episodes_told_at' => 'datetime',
             'self_pause_until' => 'datetime',
             'expiry_warned_at' => 'datetime',

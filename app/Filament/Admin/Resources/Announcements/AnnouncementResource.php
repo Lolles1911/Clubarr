@@ -35,9 +35,9 @@ class AnnouncementResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
 
-    protected static ?int $navigationSort = 60;
+    protected static ?int $navigationSort = 25;
 
-    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Members;
+    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Mail;
 
     public static function getModelLabel(): string
     {

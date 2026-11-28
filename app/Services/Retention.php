@@ -45,6 +45,7 @@ class Retention
                 + Ticket::where('status', 'closed')->where('last_activity_at', '<', $before)->delete()
                 + WaitlistEntry::whereIn('status', ['joined', 'expired', 'removed'])->where('updated_at', '<', $before)->delete();
         }
+        $removed['mails'] = app(MailLog::class)->prune();
         ServerCheck::where('checked_at', '<', now()->subDays(90))->delete();
         // Devices not signed in on for over a year: a sign-in there is "new" again.
         KnownDevice::where('last_used_at', '<', now()->subDays(400))->delete();
