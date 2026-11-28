@@ -202,3 +202,29 @@ settings saved. Never passwords or keys.
 - Wizard texts are Markdown from an admin: HTML is shown as text and unsafe
   links are removed; buttons only link to http(s).
 
+## Tickets, mail and push
+
+- Applicants follow their ticket through a private link: a 40-character
+  random key, of which only a SHA-256 hash is kept; a new one is made with
+  each answer. Looking up links is limited per IP.
+- Answers by mail need the ticket's tag in the subject (the ticket number and
+  an HMAC of it with the app key, which only Clubarr's own mails carry) and
+  must come from the ticket's own address. The IMAP connection is always
+  encrypted with the certificate checked, and the password never appears in
+  errors or logs. Mail From addresses can be forged by someone who also has
+  the tag, so a ticket answer is never trusted as more than a message.
+- The mail log keeps the words of a mail encrypted, and never for mails with
+  private links (invitations, password links, a guest's ticket link). Only
+  full admins see it; sending again is rate-limited and logged.
+- Admin mail texts, signatures and newsletters are plain text: escaped, and
+  mails are shown in the admin in a sandboxed frame without scripts.
+- Leaving the newsletter is a signed link; opening it only asks, and the
+  button (or a mail program's one-click POST) unsubscribes.
+- Push: browsers may only register endpoints of the real push services
+  (Google, Mozilla, Microsoft, Apple) over https, so Clubarr can't be made to
+  post elsewhere. A push carries no words and no data; the device fetches its
+  messages from Clubarr with the member's own sign-in, each once. The VAPID
+  private key is made on first use and stored encrypted.
+- "In the club" shows counts, wishes and your messages: never another
+  member's name or what anyone watched.
+

@@ -69,7 +69,7 @@ class AnnouncementResource extends Resource
             ]),
             Section::make(__('How'))->columns(3)->schema([
                 Toggle::make('by_mail')->label(__('Mail'))->default($mail)->disabled(! $mail)
-                    ->helperText($mail ? null : __('Set up mail under Settings first.')),
+                    ->helperText($mail ? null : __('Set up mail under Mail settings first.')),
                 Toggle::make('by_discord')->label(__('Discord message'))->default($discord)->disabled(! $discord)
                     ->helperText($discord ? __('To members who linked Discord.') : __('Set up Discord under Settings first.')),
                 Toggle::make('as_banner')->label(__('Banner on their page'))->default(true)->live(),

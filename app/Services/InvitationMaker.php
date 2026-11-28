@@ -78,7 +78,7 @@ class InvitationMaker
         $link = self::link($code);
         if (filled($email)) {
             if (app(SiteSettings::class)->get('mail_enabled') !== '1') {
-                $done[] = ['ok' => false, 'text' => __('The link was not mailed: set up mail under Settings first.')];
+                $done[] = ['ok' => false, 'text' => __('The link was not mailed: set up mail under Mail settings first.')];
             } else {
                 try {
                     app(SiteMail::class)->apply();

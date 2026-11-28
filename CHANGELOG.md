@@ -3,6 +3,61 @@
 What changed in each version of Clubarr. Each section is also the text of its
 release on GitHub (`.github/release-notes.sh` puts it there).
 
+## 0.13.0-beta (2026-12-01)
+
+### Tickets
+- **Conversations, back and forth**: members write to you under Help (with a
+  category and, if they like, a server); you answer under Members → Tickets,
+  set the category, priority and who handles it, and close it. They see the
+  whole conversation on Help and get your answers by mail (and Discord).
+- **People who applied** get a ticket too: they follow and answer their
+  application through a private link in the mail, without an account. When
+  you approve or decline, the conversation says so and closes.
+- The old "problems" are tickets now, with their answer.
+
+### Mail (its own group in the menu)
+- **Mail settings**: the SMTP server (moved from Settings), a **signature**
+  and a line of small print. Every mail now has your logo or name and accent
+  colour at the top.
+- **Mail log**: every mail sent, to whom and when. The words are kept,
+  encrypted, for 30 days (you choose), so you can read them and send them
+  again, except mails with private links (invitations, password links), whose
+  words are never kept.
+- **Newsletters**: write one, send it now or at a set time, and add what is
+  new on each member's own servers that month if you like. Only members who
+  asked for it get it: a tick box when they join (off unless they tick it),
+  and a button on My page. Each newsletter has a link to leave it, and mail
+  programs get a one-click "unsubscribe".
+- **Answers by mail**: with a mailbox set up (IMAP), members and applicants
+  can answer a ticket mail, and the answer lands in the ticket. Only answers
+  from the ticket's own address with the ticket's tag are taken; the quoted
+  mail below is cut off.
+- Messages to members (Messages) are in the Mail group now.
+
+### For members
+- **Wishes**: wish for a film or series and vote for others' wishes. You see
+  them under Members → Wishes, most votes first; when you mark one added (or
+  not), everyone who voted hears about it.
+- **"In the club"** on their page: wishes added and new, your messages,
+  planned maintenance on their servers, how many new titles and members this
+  week. Never who watched what or another member's name.
+- **Notifications on the phone**: on My page → Settings, "Turn on" on each
+  phone or browser. They then get your messages, ticket answers and wishes
+  there too. The push only wakes the phone; the words come from Clubarr, so
+  Google, Apple and Mozilla never see them. On an iPhone, add Clubarr to the
+  home screen first.
+
+### For admins
+- **A monthly report** by mail on the 1st, to full admins: members, new and
+  ended, invitations used, applications, tickets, wishes, mails and how the
+  servers did. Turn it off under Mail settings.
+
+### Fixed
+- Pop-ups (like planning maintenance) are no longer cut off inside cards.
+- Checks fits on phones.
+- The invitation page no longer shows "I already have a user" and its fields
+  twice.
+
 ## 0.12.0-beta (2026-11-30)
 
 ### For members

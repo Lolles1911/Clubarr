@@ -5,7 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\HtmlString;
 
-/** Uses the mail settings from the admin (Settings → Mail) instead of the .env fallback. */
+/** Uses the mail settings from the admin (Mail → Mail settings) instead of the .env fallback. */
 class SiteMail
 {
     public function apply(): void
