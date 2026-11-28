@@ -13,6 +13,7 @@ use App\Models\MovieNight;
 use App\Models\ServerAccount;
 use App\Models\User;
 use App\Services\AccessManager;
+use App\Services\ActivityFeed;
 use App\Services\Audit;
 use App\Services\ComingSoon;
 use App\Services\DiscordSync;
@@ -23,6 +24,7 @@ use App\Services\MemberRequests;
 use App\Services\NewOnServers;
 use App\Services\SiteSettings;
 use App\Services\Watching;
+use Carbon\CarbonInterface;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use DanHarrin\LivewireRateLimiting\WithRateLimiting;
 use Filament\Actions\Action;
@@ -68,6 +70,13 @@ class MyAccess extends Dashboard
     public function getWidgets(): array
     {
         return [];
+    }
+
+    /** @return list<array{icon: string, text: string, when: CarbonInterface|null}> */
+    #[Unexposed]
+    public function activity(): array
+    {
+        return app(ActivityFeed::class)->for($this->member());
     }
 
     /** @return Collection<int, ServerAccount> */

@@ -14,7 +14,7 @@ use Throwable;
  */
 class SiteSettings
 {
-    public const SECRET = ['mail_password', 'tracearr_api_key', 'seerr_api_key', 'discord_client_secret', 'discord_bot_token', 'alerts_webhook_url', 'oidc_client_secret', 'tautulli_api_key', 'sonarr_api_key', 'radarr_api_key',
+    public const SECRET = ['mail_password', 'imap_password', 'push_private_key', 'tracearr_api_key', 'seerr_api_key', 'discord_client_secret', 'discord_bot_token', 'alerts_webhook_url', 'oidc_client_secret', 'tautulli_api_key', 'sonarr_api_key', 'radarr_api_key',
         'alerts_ntfy_url', 'alerts_ntfy_token', 'alerts_telegram_token', 'alerts_gotify_token', 'alerts_hook_url', 'alerts_hook_secret'];
 
     public const DEFAULTS = [
@@ -38,6 +38,27 @@ class SiteSettings
         'mail_password' => '',
         'mail_from_address' => '',
         'mail_from_name' => '',
+        // Under every mail instead of "Regards, <name>" (plain text), and the small line at the bottom.
+        'mail_signature' => '',
+        'mail_footer' => '',
+        // Answers to ticket mails are read from this mailbox ('1') or not ('0').
+        'imap_enabled' => '0',
+        'imap_host' => '',
+        'imap_port' => '993',
+        'imap_encryption' => 'ssl',
+        'imap_username' => '',
+        'imap_password' => '',
+        'imap_folder' => 'INBOX',
+        // Full admins get last month's numbers by mail on the 1st ('1') or not ('0').
+        'monthly_report' => '1',
+        // Members may turn on push notifications on their devices ('1') or not ('0'). The keys are made on first use.
+        'push_enabled' => '1',
+        'push_public_key' => '',
+        'push_private_key' => '',
+        // Members may wish for titles and vote ('1') or not ('0').
+        'wishes_enabled' => '1',
+        // Sent mails are kept (encrypted) this many days in the mail log. 0: no log.
+        'mail_log_days' => '30',
         'help_text' => '',
         // The public front page (see Landing).
         'landing_enabled' => '0',

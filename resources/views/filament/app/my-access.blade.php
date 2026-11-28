@@ -139,6 +139,21 @@
         </section>
     @endif
 
+    @php($activity = $this->activity())
+    @if ($activity !== [])
+        <x-filament::section :heading="__('In the club')" :compact="true" icon="heroicon-o-sparkles">
+            <ul style="display:flex;flex-direction:column;gap:.55rem;margin:0;padding:0;list-style:none">
+                @foreach ($activity as $item)
+                    <li style="display:flex;gap:.6rem;align-items:flex-start;font-size:.9rem">
+                        <x-filament::icon :icon="$item['icon']" style="width:1.1rem;height:1.1rem;flex:none;margin-top:.15rem;color:var(--primary-500)" />
+                        <span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ $item['text'] }}</span>
+                        @if ($item['when'])<span style="opacity:.55;font-size:.8rem;white-space:nowrap">{{ $item['when']->diffForHumans(short: true) }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
+
     @php($requests = $member->seerr_access ? $member->mediaRequests()->latest()->limit(4)->get() : collect())
     @php($invites = \App\Services\MemberInvites::allowed($member) ? \App\Services\MemberInvites::remaining($member) : null)
     @if ($requests->isNotEmpty() || $invites !== null)

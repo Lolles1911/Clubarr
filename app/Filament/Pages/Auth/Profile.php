@@ -11,6 +11,7 @@ use App\Services\FamilyUsers;
 use App\Services\MemberHistory;
 use App\Services\SelfService;
 use App\Services\SiteSettings;
+use App\Services\WebPush;
 use App\Support\AccountSummary;
 use App\Support\DeviceName;
 use Filament\Actions\Action;
@@ -95,8 +96,9 @@ class Profile extends EditProfile
                     ->visible(fn () => FamilyUsers::max() > 0 || SelfService::maxPauseDays() > 0 || SelfService::switchTargets() !== [] || $member->self_paused_at !== null)
                     ->schema([View::make('filament.app.my-page-access')->viewData(['member' => $member, 'page' => $this, 'familyMax' => FamilyUsers::max()])]),
                 Tab::make(__('Settings'))->key('settings')->icon('heroicon-o-cog-6-tooth')->schema([
-                    View::make('filament.app.my-page-settings')->viewData(['member' => $member, 'discord' => app(DiscordSync::class)->enabled()]),
-                    Actions::make([$this->digestAction(), $this->episodesAction(), $this->deleteAccountAction()]),
+                    View::make('filament.app.my-page-settings')->viewData(['member' => $member, 'discord' => app(DiscordSync::class)->enabled(),
+                        'push' => WebPush::enabled(), 'pushKey' => WebPush::enabled() ? app(WebPush::class)->publicKey() : '']),
+                    Actions::make([$this->digestAction(), $this->newsletterAction(), $this->episodesAction(), $this->deleteAccountAction()]),
                 ]),
             ]),
         ]);

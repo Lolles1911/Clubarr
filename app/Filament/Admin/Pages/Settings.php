@@ -13,7 +13,6 @@ use App\Services\Backups;
 use App\Services\Branding;
 use App\Services\LoginGuard;
 use App\Services\SingleSignOn;
-use App\Services\SiteMail;
 use App\Services\SiteSettings;
 use App\Services\Theme;
 use BackedEnum;
@@ -36,15 +35,12 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Number;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Throwable;
 
 /**
  * @property-read Schema $form
@@ -78,7 +74,6 @@ class Settings extends Page
     public function mount(): void
     {
         $values = app(SiteSettings::class)->all() + SiteSettings::DEFAULTS;
-        $values['mail_enabled'] = ($values['mail_enabled'] ?? '0') === '1';
         $values['admin_2fa_required'] = ($values['admin_2fa_required'] ?? '1') !== '0';
         $values['update_check'] = ($values['update_check'] ?? '1') !== '0';
         $values['apply_enabled'] = ($values['apply_enabled'] ?? '0') === '1';
@@ -88,6 +83,8 @@ class Settings extends Page
         $values['animations'] = ($values['animations'] ?? '1') !== '0';
         $values['episode_alerts'] = ($values['episode_alerts'] ?? '1') !== '0';
         $values['status_page'] = ($values['status_page'] ?? '0') === '1';
+        $values['wishes_enabled'] = ($values['wishes_enabled'] ?? '1') !== '0';
+        $values['push_enabled'] = ($values['push_enabled'] ?? '1') !== '0';
         $values['switch_servers'] = array_values(array_filter(explode(',', (string) ($values['switch_servers'] ?? ''))));
         $values['apply_packages'] = array_values(array_filter((array) json_decode((string) ($values['apply_packages'] ?? ''), true), 'is_array'));
         foreach (['landing_enabled' => '0', 'landing_posters' => '0', 'landing_status' => '1'] as $key => $default) {
@@ -157,21 +154,6 @@ class Settings extends Page
                     Toggle::make('login_alerts')->label(__('Mail people when their account is signed in to from a new device'))
                         ->helperText(__('Needs mail. After :count failed sign-ins an account is locked for :minutes minutes either way, and failed sign-ins are in the log.', ['count' => LoginGuard::MAX_FAILURES, 'minutes' => LoginGuard::LOCK_MINUTES])),
                 ]),
-                Tab::make(__('Mail'))->key('mail')->icon(Heroicon::OutlinedEnvelope)->schema([
-                    Section::make(__('Mail'))->columns(2)->description(__('For welcome mails, password links and access reminders.'))->schema([
-                        Toggle::make('mail_enabled')->label(__('Send mail'))->live()->columnSpanFull(),
-                        TextInput::make('mail_host')->label(__('SMTP server'))->maxLength(190)->required(fn (Get $get) => $get('mail_enabled')),
-                        TextInput::make('mail_port')->label(__('Port'))->numeric()->minValue(1)->maxValue(65535)->required(fn (Get $get) => $get('mail_enabled')),
-                        Select::make('mail_encryption')->label(__('Encryption'))->options(['tls' => 'STARTTLS (587)', 'ssl' => 'SSL/TLS (465)', 'none' => __('None')]),
-                        TextInput::make('mail_username')->label(__('User name'))->maxLength(190)->autocomplete('off'),
-                        TextInput::make('mail_password')->label(__('Password'))->password()->revealable()->maxLength(500)->autocomplete('new-password')
-                            ->helperText(__('Stored encrypted. Leave empty to keep the current one.')),
-                        TextInput::make('mail_from_address')->label(__('From address'))->email()->maxLength(190)->required(fn (Get $get) => $get('mail_enabled')),
-                        TextInput::make('mail_from_name')->label(__('From name'))->maxLength(100),
-                    ])->footerActions([
-                        Action::make('testMail')->label(__('Send a test mail to me'))->color('gray')->action(fn () => $this->testMail()),
-                    ]),
-                ]),
                 Tab::make(__('Invitations'))->key('invites')->icon(Heroicon::OutlinedTicket)->schema([
                     Section::make(__('The invitation page'))->schema([
                         Textarea::make('invite_welcome')->label(__('Welcome text'))->rows(4)->maxLength(3000)
@@ -223,6 +205,10 @@ class Settings extends Page
                             ->helperText(__('Their users are paused; the time paused is added to their end date when they come back.')),
                         Toggle::make('episode_alerts')->label(__('Tell members about new episodes of their shows'))->columnSpanFull()
                             ->helperText(__('Daily, by mail and Discord: shows they watched lately that got something new. Each member can turn it off.')),
+                        Toggle::make('wishes_enabled')->label(__('Members may wish for titles and vote'))->columnSpanFull()
+                            ->helperText(__('A Wishes page for members; you see the wishes under Members → Wishes, and the voters hear when you add one.')),
+                        Toggle::make('push_enabled')->label(__('Members may get notifications on their phone'))->columnSpanFull()
+                            ->helperText(__('They turn it on per device on My page (needs https). The notification only wakes the phone; the words come from Clubarr, so the push services never see them.')),
                         Toggle::make('status_page')->label(__('A public status page at /status'))->columnSpanFull()
                             ->helperText(__('Whether the servers answer, how often they did the last 30 days, and planned maintenance. No names of members.')),
                         Select::make('switch_servers')->label(__('Servers they may move to'))->multiple()->columnSpanFull()
@@ -304,7 +290,6 @@ class Settings extends Page
                 return;
             }
         }
-        $data['mail_enabled'] = ! empty($data['mail_enabled']) ? '1' : '0';
         $was = app(SiteSettings::class)->get('admin_2fa_required');
         $data['admin_2fa_required'] = ! empty($data['admin_2fa_required']) ? '1' : '0';
         $data['update_check'] = ! empty($data['update_check']) ? '1' : '0';
@@ -315,6 +300,8 @@ class Settings extends Page
         $data['animations'] = ! empty($data['animations']) ? '1' : '0';
         $data['episode_alerts'] = ! empty($data['episode_alerts']) ? '1' : '0';
         $data['status_page'] = ! empty($data['status_page']) ? '1' : '0';
+        $data['wishes_enabled'] = ! empty($data['wishes_enabled']) ? '1' : '0';
+        $data['push_enabled'] = ! empty($data['push_enabled']) ? '1' : '0';
         $data['switch_servers'] = implode(',', array_map('intval', (array) ($data['switch_servers'] ?? [])));
         $data['apply_packages'] = json_encode(array_values(array_map(fn ($p) => ['label' => (string) ($p['label'] ?? ''), 'description' => (string) ($p['description'] ?? ''), 'template_id' => (int) ($p['template_id'] ?? 0)],
             array_filter((array) ($data['apply_packages'] ?? []), 'is_array')))) ?: '[]';
@@ -390,19 +377,5 @@ class Settings extends Page
 
                 return redirect()->to(Filament::getLoginUrl());
             });
-    }
-
-    protected function testMail(): void
-    {
-        $this->save();
-        app(SiteMail::class)->apply();
-        try {
-            Mail::raw(__('This is a test from :site. Mail works.', ['site' => app(SiteSettings::class)->get('site_name')]), function ($message) {
-                $message->to(Auth::user()->email)->subject(__('Test mail'));
-            });
-            Notification::make()->title(__('Sent to :email.', ['email' => Auth::user()->email]))->success()->send();
-        } catch (Throwable $e) {
-            Notification::make()->title(__('The mail could not be sent'))->body(mb_substr($e->getMessage(), 0, 300))->danger()->persistent()->send();
-        }
     }
 }

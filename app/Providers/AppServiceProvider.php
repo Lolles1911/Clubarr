@@ -6,6 +6,7 @@ use App\Http\Middleware\ApplySiteLocale;
 use App\MediaServers\DriverFactory;
 use App\Models\User;
 use App\Services\LoginGuard;
+use App\Services\MailLog;
 use App\Services\SetupState;
 use App\Services\SiteMail;
 use App\Services\SiteSettings;
@@ -13,6 +14,7 @@ use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
                 LoginGuard::signedIn($event->user);
             }
         });
+        Event::listen(MessageSent::class, fn (MessageSent $event) => app(MailLog::class)->record($event));
         // Only the email is used; what was typed as the password never leaves the event.
         Event::listen(Failed::class, fn (Failed $event) => LoginGuard::failed((string) ($event->credentials['email'] ?? ''), $event->user instanceof User ? $event->user : null));
     }

@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\App\Pages\Apply;
 use App\Filament\App\Pages\ClaimAccount;
+use App\Filament\App\Pages\GuestTicket;
 use App\Filament\App\Pages\Help;
 use App\Filament\App\Pages\InviteFriend;
 use App\Filament\App\Pages\Join;
@@ -15,6 +16,7 @@ use App\Filament\Pages\Auth\Profile;
 use App\Http\Controllers\DiscordLinkController;
 use App\Http\Controllers\MediaImageController;
 use App\Http\Controllers\PlexReturnController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\SingleSignOnController;
 use App\Http\Middleware\ShowLandingPage;
 use App\Models\User;
@@ -88,6 +90,7 @@ class AppPanelProvider extends PanelProvider
                     return response($logo['body'], 200, ['Content-Type' => $logo['type'], 'Cache-Control' => 'public, max-age=604800', 'X-Content-Type-Options' => 'nosniff']);
                 })->name('logo');
                 Route::get('/claim/{code}', ClaimAccount::class)->name('claim')->where('code', '[A-Za-z0-9\-]{1,80}');
+                Route::get('/ticket/{token}', GuestTicket::class)->name('ticket.guest')->where('token', '[A-Za-z0-9]{40}');
             })
             ->authenticatedRoutes(function () {
                 Route::get('/posters/{key}', [MediaImageController::class, 'poster'])->name('poster');
@@ -96,6 +99,12 @@ class AppPanelProvider extends PanelProvider
                 Route::get('/discord/connect', [DiscordLinkController::class, 'connect'])->name('discord.connect');
                 Route::get('/discord/callback', [DiscordLinkController::class, 'callback'])->name('discord.callback');
                 Route::post('/discord/disconnect', [DiscordLinkController::class, 'disconnect'])->name('discord.disconnect');
+            })
+            // A member's own devices for push notifications (see WebPush).
+            ->authenticatedRoutes(function () {
+                Route::post('/push/subscribe', [PushController::class, 'subscribe'])->middleware('throttle:20,1')->name('push.subscribe');
+                Route::post('/push/unsubscribe', [PushController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('push.unsubscribe');
+                Route::get('/push/inbox', [PushController::class, 'inbox'])->middleware('throttle:60,1')->name('push.inbox');
             })
             ->topNavigation();
     }

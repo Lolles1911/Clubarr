@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Pages;
 
+use App\Filament\Admin\NavigationGroup;
 use App\Services\MailTexts;
 use App\Services\SiteSettings;
 use BackedEnum;
@@ -20,7 +21,9 @@ class EmailTexts extends SettingsPage
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
 
-    protected static ?int $navigationSort = 14;
+    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Mail;
+
+    protected static ?int $navigationSort = 20;
 
     protected static ?string $slug = 'mail-texts';
 

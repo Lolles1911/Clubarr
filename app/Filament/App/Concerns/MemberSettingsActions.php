@@ -12,7 +12,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 
-/** The member's own settings on My page: the weekly mail and deleting their account. */
+/** The member's own settings on My page: the weekly mail, the newsletter and deleting their account. */
 trait MemberSettingsActions
 {
     abstract public function member(): User;
@@ -28,6 +28,20 @@ trait MemberSettingsActions
                 $member->forceFill(['digest' => ! $member->digest, 'digest_sent_at' => $member->digest ? $member->digest_sent_at : now()])->save();
                 Audit::log($member->digest ? 'member.digest_on' : 'member.digest_off', $member, [], $member->id);
                 Notification::make()->title($member->digest ? __('You will get a mail on Mondays when there is something new.') : __('No more weekly mails.'))->success()->send();
+            });
+    }
+
+    public function newsletterAction(): Action
+    {
+        return Action::make('newsletter')
+            ->label(fn () => $this->member()->newsletter ? __('Stop the newsletter') : __('Get the newsletter'))
+            ->icon('heroicon-m-newspaper')->color('gray')->link()
+            ->visible(fn () => app(SiteSettings::class)->get('mail_enabled') === '1')
+            ->action(function () {
+                $member = $this->member();
+                $member->forceFill(['newsletter' => ! $member->newsletter])->save();
+                Audit::log($member->newsletter ? 'newsletter.subscribed' : 'newsletter.unsubscribed', $member, [], $member->id);
+                Notification::make()->title($member->newsletter ? __('You get the newsletter.') : __('No more newsletters.'))->success()->send();
             });
     }
 

@@ -7,9 +7,10 @@ use App\Models\AuditLog;
 use App\Models\ExtensionRequest;
 use App\Models\Invitation;
 use App\Models\KnownDevice;
-use App\Models\ProblemReport;
 use App\Models\ServerCheck;
+use App\Models\Ticket;
 use App\Models\WaitlistEntry;
+use App\Models\Wish;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -42,9 +43,11 @@ class Retention
             $before = now()->subDays($req);
             $removed['requests'] = ExtensionRequest::where('status', '!=', 'pending')->where('decided_at', '<', $before)->delete()
                 + AccessRequest::where('status', '!=', 'pending')->where('decided_at', '<', $before)->delete()
-                + ProblemReport::where('status', 'closed')->where('updated_at', '<', $before)->delete()
+                + Ticket::where('status', 'closed')->where('last_activity_at', '<', $before)->delete()
+                + Wish::where('status', '!=', 'open')->where('decided_at', '<', $before)->delete()
                 + WaitlistEntry::whereIn('status', ['joined', 'expired', 'removed'])->where('updated_at', '<', $before)->delete();
         }
+        $removed['mails'] = app(MailLog::class)->prune();
         ServerCheck::where('checked_at', '<', now()->subDays(90))->delete();
         // Devices not signed in on for over a year: a sign-in there is "new" again.
         KnownDevice::where('last_used_at', '<', now()->subDays(400))->delete();

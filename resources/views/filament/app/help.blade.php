@@ -14,23 +14,22 @@
                 @include('filament.app.wizard-step', ['step' => $step])
             </x-filament::section>
         @endforeach
-        <h2 style="font-size:1.1rem;font-weight:600;margin-top:.5rem">{{ __('Your messages to us') }}</h2>
+        <h2 style="font-size:1.1rem;font-weight:600;margin-top:.5rem">{{ __('Your conversations with us') }}</h2>
     @endif
 
-    @foreach ($this->reports() as $report)
-        <x-filament::section :heading="$report->subject" :description="$report->created_at->translatedFormat('j M Y').($report->mediaServer ? ' · '.$report->mediaServer->name : '')">
+    @foreach ($this->tickets() as $ticket)
+        <x-filament::section :heading="$ticket->subject" :description="(\App\Models\Ticket::categories()[$ticket->category] ?? '').' · '.$ticket->created_at->translatedFormat('j M Y').($ticket->mediaServer ? ' · '.$ticket->mediaServer->name : '')"
+            :collapsible="true" :collapsed="$ticket->status === 'closed'">
             <x-slot name="afterHeader">
-                <x-filament::badge :color="$report->status === 'closed' ? 'gray' : ($report->replied_at ? 'info' : 'warning')">
-                    {{ $report->status === 'closed' ? __('Closed') : ($report->replied_at ? __('Answered') : __('Open')) }}
+                <x-filament::badge :color="match ($ticket->status) { 'closed' => 'gray', 'answered' => 'success', default => 'warning' }">
+                    {{ match ($ticket->status) { 'closed' => __('Closed'), 'answered' => __('Answered'), default => __('Waiting for us') } }}
                 </x-filament::badge>
             </x-slot>
-            <div style="font-size:.9rem;line-height:1.55;opacity:.85">{!! nl2br(e($report->body)) !!}</div>
-            @if ($report->reply)
-                <div style="margin-top:.8rem;padding:.75rem .9rem;border-left:3px solid var(--primary-500);background:rgba(127,127,127,.1);border-radius:.5rem;font-size:.9rem;line-height:1.55">
-                    <div style="font-weight:600;margin-bottom:.2rem">{{ __('Answer') }}</div>
-                    {!! nl2br(e($report->reply)) !!}
-                </div>
-            @endif
+            <x-ticket-thread :ticket="$ticket" />
+            <div style="display:flex;gap:1rem;align-items:center;margin-top:.9rem">
+                {{ ($this->answerAction)(['ticket' => $ticket->id]) }}
+                @if ($ticket->status !== 'closed') {{ ($this->closeTicketAction)(['ticket' => $ticket->id]) }} @endif
+            </div>
         </x-filament::section>
     @endforeach
 

@@ -59,7 +59,7 @@ failed sign-ins, a new Clubarr version), and where:
 
 ## Mail texts
 
-Admin → System → Mail texts: the subject and words of the welcome mail and
+Admin → Mail → Mail texts: the subject and words of the welcome mail and
 the "access ends soon" and "access has ended" mails. `{name}`, `{site}`
 and `{date}` are filled in; an empty field uses Clubarr's own text.
 
@@ -209,10 +209,51 @@ next. A waiting-list invitation keeps its seat while it is valid.
 
 ## Mail
 
-Admin → Settings → Mail: an SMTP server (STARTTLS on 587 or TLS on 465), the
-user name and password, and a from address. **Send a test mail to me** checks
-it. Without mail, Clubarr works, but members don't get welcome mails,
+Admin → Mail → Mail settings: an SMTP server (STARTTLS on 587 or TLS on 465),
+the user name and password, and a from address. **Send a test mail to me**
+checks it. Without mail, Clubarr works, but members don't get welcome mails,
 password links or reminders.
+
+- **How mails look**: your logo (or name) and accent colour on top; a
+  signature (instead of "Regards, <name>") and a line of small print.
+- **Mail log** (Mail → Mail log, full admins): every mail sent. The words are
+  kept encrypted for the days set (30; 0 keeps no log) and can be read and
+  sent again, except for mails with private links (invitations, waiting-list
+  invitations, password links, an applicant's ticket link), whose words are
+  never kept.
+- **Monthly report**: on the 1st, full admins get last month's numbers.
+- **Newsletters** (Mail → Newsletters): to members who asked for it (a tick
+  box when joining, off by default, or My page → Settings). "Send now", or a
+  time to send it. "Add what is new" lists each member's own new titles of
+  the last month. Every newsletter has a link to leave it and the
+  `List-Unsubscribe` headers for one-click unsubscribe.
+- **Answers by mail (IMAP)**: give the mailbox of the from address (IMAP over
+  TLS, 993, or STARTTLS, 143). Every 5 minutes Clubarr reads its unread mails
+  and marks them read, so use a mailbox only for Clubarr. An answer is taken
+  only when the subject has the ticket's tag (`[#12-ab12cd34]`) and it comes
+  from the ticket's own address; automatic replies are skipped, and the quoted
+  mail below the answer is cut off.
+
+## Tickets
+
+Members write to you under Help; people who applied get a ticket for their
+application with a private link in the mail (no account needed). Admin →
+Members → Tickets: answer, set the category, priority and who handles it,
+close or open again. The menu shows how many wait for an answer. Closed
+tickets are removed with old requests (Settings → Automation).
+
+## Wishes, "In the club" and phone notifications
+
+Settings → Members:
+- **Wishes**: members wish for titles and vote. Admin → Members → Wishes,
+  most votes first; "Added" or "Not this time" tells everyone who voted.
+- **"In the club"** on members' page: wishes, your messages, planned
+  maintenance on their servers, and how many new titles and members this week.
+  Nothing about who watched what, and no other member's name.
+- **Notifications on the phone**: members turn them on per device on My page
+  → Settings (the browser asks first; needs https). They then get the same
+  messages as by Discord (answers, wishes, requests) as notifications. On an
+  iPhone, Clubarr must be added to the home screen first.
 
 ## Invitations
 

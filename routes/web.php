@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Models\Maintenance;
 use App\Models\MediaServer;
 use App\Models\ServerCheck;
 use App\Services\Branding;
 use App\Services\SiteSettings;
 use App\Services\Theme;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 // Every page belongs to a Filament panel (app/Providers/Filament); except these few.
@@ -39,3 +41,7 @@ Route::get('/status', function () {
     return response()->view('status', ['site' => (string) app(SiteSettings::class)->get('site_name'), 'color' => Theme::accentHex(), 'font' => Theme::font(),
         'theme' => Theme::current(), 'servers' => $servers, 'maintenance' => $upcoming->reject(fn (Maintenance $m) => $m->isNow())->map(fn (Maintenance $m) => $m->describe())->values()->all()]);
 })->name('status');
+
+// Leaving the newsletter: a signed link, no sign-in; mail programs post to it for one-click unsubscribe (no CSRF token there).
+Route::match(['get', 'post'], '/newsletter/leave/{user}', NewsletterUnsubscribeController::class)
+    ->middleware(['signed:relative', 'throttle:20,1'])->withoutMiddleware(ValidateCsrfToken::class)->whereNumber('user')->name('newsletter.unsubscribe');
