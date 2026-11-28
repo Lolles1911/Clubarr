@@ -81,11 +81,11 @@ class GuestTicket extends SimplePage
     {
         $closed = $this->ticket()->status === 'closed';
 
-        return $schema->components(array_filter([
+        return $schema->components([
             View::make('filament.app.guest-ticket')->viewData(['ticket' => $this->ticket()]),
             $closed ? Text::make(__('This conversation is closed.')) : Form::make([EmbeddedSchema::make('form')])->id('form')->livewireSubmitHandler('answer')
                 ->footer([Actions::make([Action::make('answer')->label(__('Send'))->submit('answer')])]),
-        ]));
+        ]);
     }
 
     public function answer(): void

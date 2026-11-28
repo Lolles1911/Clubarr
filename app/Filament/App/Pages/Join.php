@@ -184,7 +184,7 @@ class Join extends SimplePage
             $guest || $needsUsername ? TextInput::make('password_confirmation')->label(__('Password again'))->password()->revealable()->required()->dehydrated(false)
                 ->hidden(fn (Get $get) => ! $guest && (bool) $get('existing')) : null,
             // Off unless they tick it; members who already get it keep it.
-            app(SiteSettings::class)->get('mail_enabled') === '1' && ! (Filament::auth()->user()?->newsletter ?? false)
+            app(SiteSettings::class)->get('mail_enabled') === '1' && ! (Filament::auth()->user()->newsletter ?? false)
                 ? Checkbox::make('newsletter')->label(__('Send me the newsletter'))->helperText(__('Now and then, by mail. You can stop it on your page or from any newsletter.')) : null,
         ]));
 

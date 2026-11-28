@@ -6,7 +6,6 @@ use App\Models\SentMail;
 use App\Models\User;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Mail;
-use Symfony\Component\Mime\Email;
 use Throwable;
 
 /**
@@ -26,7 +25,7 @@ class MailLog
     {
         $days = (int) app(SiteSettings::class)->get('mail_log_days');
         $message = $event->message;
-        if ($days <= 0 || ! $message instanceof Email) {
+        if ($days <= 0) {
             return;
         }
         $class = (string) ($event->data['__laravel_notification'] ?? '');
