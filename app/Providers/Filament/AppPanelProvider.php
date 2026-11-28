@@ -16,6 +16,7 @@ use App\Filament\Pages\Auth\Profile;
 use App\Http\Controllers\DiscordLinkController;
 use App\Http\Controllers\MediaImageController;
 use App\Http\Controllers\PlexReturnController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\SingleSignOnController;
 use App\Http\Middleware\ShowLandingPage;
 use App\Models\User;
@@ -98,6 +99,12 @@ class AppPanelProvider extends PanelProvider
                 Route::get('/discord/connect', [DiscordLinkController::class, 'connect'])->name('discord.connect');
                 Route::get('/discord/callback', [DiscordLinkController::class, 'callback'])->name('discord.callback');
                 Route::post('/discord/disconnect', [DiscordLinkController::class, 'disconnect'])->name('discord.disconnect');
+            })
+            // A member's own devices for push notifications (see WebPush).
+            ->authenticatedRoutes(function () {
+                Route::post('/push/subscribe', [PushController::class, 'subscribe'])->middleware('throttle:20,1')->name('push.subscribe');
+                Route::post('/push/unsubscribe', [PushController::class, 'unsubscribe'])->middleware('throttle:20,1')->name('push.unsubscribe');
+                Route::get('/push/inbox', [PushController::class, 'inbox'])->middleware('throttle:60,1')->name('push.inbox');
             })
             ->topNavigation();
     }

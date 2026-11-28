@@ -65,6 +65,8 @@ class MemberRequests
     {
         // Also as a Discord message, for members who linked Discord.
         app(DiscordSync::class)->tell($user, '**'.$subject."**\n".$text);
+        // And on their phone, when they turned it on there.
+        app(WebPush::class)->tell($user, $subject, $text);
         if (app(SiteSettings::class)->get('mail_enabled') !== '1') {
             return;
         }

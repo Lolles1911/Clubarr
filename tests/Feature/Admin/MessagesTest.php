@@ -73,7 +73,8 @@ class MessagesTest extends TestCase
 
         $this->travel(2)->days();
         $this->actingAs($anna);
-        Livewire::test(MyAccess::class)->assertDontSee('Down tonight');
+        // The banner has ended; the message is still listed under "In the club".
+        Livewire::test(MyAccess::class)->assertDontSee('From 22 to 23.')->assertSee('Message: Down tonight');
     }
 
     public function test_mail_is_off_when_mail_is_not_set_up_whatever_the_browser_sends(): void

@@ -10,6 +10,7 @@ use App\Models\KnownDevice;
 use App\Models\ServerCheck;
 use App\Models\Ticket;
 use App\Models\WaitlistEntry;
+use App\Models\Wish;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -43,6 +44,7 @@ class Retention
             $removed['requests'] = ExtensionRequest::where('status', '!=', 'pending')->where('decided_at', '<', $before)->delete()
                 + AccessRequest::where('status', '!=', 'pending')->where('decided_at', '<', $before)->delete()
                 + Ticket::where('status', 'closed')->where('last_activity_at', '<', $before)->delete()
+                + Wish::where('status', '!=', 'open')->where('decided_at', '<', $before)->delete()
                 + WaitlistEntry::whereIn('status', ['joined', 'expired', 'removed'])->where('updated_at', '<', $before)->delete();
         }
         $removed['mails'] = app(MailLog::class)->prune();

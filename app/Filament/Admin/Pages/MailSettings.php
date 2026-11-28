@@ -36,7 +36,7 @@ class MailSettings extends SettingsPage
 
     protected static ?string $slug = 'mail';
 
-    private const TOGGLES = ['mail_enabled', 'imap_enabled'];
+    private const TOGGLES = ['mail_enabled', 'imap_enabled', 'monthly_report'];
 
     #[Unexposed]
     public static function getNavigationLabel(): string
@@ -53,7 +53,7 @@ class MailSettings extends SettingsPage
     protected function keys(): array
     {
         return ['mail_enabled', 'mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name',
-            'mail_signature', 'mail_footer', 'mail_log_days',
+            'mail_signature', 'mail_footer', 'mail_log_days', 'monthly_report',
             'imap_enabled', 'imap_host', 'imap_port', 'imap_encryption', 'imap_username', 'imap_password', 'imap_folder'];
     }
 
@@ -88,6 +88,8 @@ class MailSettings extends SettingsPage
                 Textarea::make('mail_signature')->label(__('Signature'))->rows(3)->maxLength(500)
                     ->placeholder(__("Regards,\n:site", ['site' => app(SiteSettings::class)->get('site_name')]))->helperText(__('Under every mail. Plain text.')),
                 TextInput::make('mail_footer')->label(__('Small print at the bottom'))->maxLength(200)->placeholder(__('e.g. "A private film club. Questions? Answer this mail."')),
+                Toggle::make('monthly_report')->label(__('Mail full admins a report on the 1st of every month'))
+                    ->helperText(__('Members, invitations, applications, tickets, wishes and how the servers did last month.')),
                 TextInput::make('mail_log_days')->label(__('Keep sent mails in the mail log for'))->numeric()->minValue(0)->maxValue(365)->suffix(__('days'))
                     ->helperText(__('Stored encrypted, so you can see what was sent and send it again. 0: no log.')),
             ]),
