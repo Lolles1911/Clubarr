@@ -54,6 +54,7 @@ class PagesTest extends TestCase
             foreach (['/admin', '/admin/invitations', '/admin/users', '/profile', '/'] as $path) {
                 $html = $this->followingRedirects()->get($path)->assertOk()->getContent();
                 $this->assertSame($sheet, str_contains((string) $html, 'css/themes/'.$theme.'.css'), $theme.' '.$path);
+                $this->assertStringContainsString('css/clubarr.css', (string) $html, 'base stylesheet: '.$theme.' '.$path);
             }
             auth()->logout();
             $this->get('/login')->assertOk();

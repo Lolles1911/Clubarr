@@ -86,6 +86,12 @@ final class Theme
         };
     }
 
+    /** Clubarr's base stylesheet (design tokens and shared pieces), for every theme; loaded before the theme's. */
+    public static function baseStylesheet(): string
+    {
+        return asset('css/clubarr.css').'?v='.config('clubarr.version');
+    }
+
     /** The theme's stylesheet, or null (Classic has none). */
     public static function stylesheet(): ?string
     {
