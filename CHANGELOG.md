@@ -3,6 +3,28 @@
 What changed in each version of Clubarr. Each section is also the text of its
 release on GitHub (`.github/release-notes.sh` puts it there).
 
+## 0.16.0-beta (2026-11-29)
+
+### How far did they get?
+- **Every invitation shows how far people got**: opened the link, made an
+  account (or added it to one they had), and on each server active or still
+  waiting (a Plex share to accept, a Silo user to finish on Silo's page).
+  A column "How far" on the list, and **Who got how far** on each invitation,
+  with who used it and when.
+- **Stuck on joining** under "Needs you" on the dashboard: people who opened a
+  link without finishing, or still wait on Plex or Silo after 2 days. The
+  filter "Someone is stuck" on Invitations shows which.
+- **Remind those waiting** (mail, Discord and phone, once a day at most) and
+  **Check with the servers**: a Silo user finished or a Plex share accepted
+  shows as active at once (otherwise within the hour).
+
+### Fixed
+- **An admin opening an invitation link** (often to test it) no longer adds
+  the access to their own account without asking: Clubarr says who is signed
+  in and offers **Sign out and join as someone new** or **Add it to my own
+  account**. Members who are signed in see whose account it goes to, with a
+  way to sign out.
+
 ## 0.15.0-beta (2026-11-29)
 
 ### Foyer, Clubarr's own look

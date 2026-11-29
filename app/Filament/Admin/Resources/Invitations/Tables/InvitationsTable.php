@@ -9,6 +9,7 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Services\Audit;
 use App\Services\InvitationMaker;
+use App\Services\InvitationProgress;
 use App\Services\MemberInvites;
 use App\Support\Copy;
 use Filament\Actions\Action;
@@ -41,6 +42,34 @@ class InvitationsTable
         ]));
     }
 
+    /**
+     * The invitation's progress in one line: what needs looking at first
+     * (someone waiting, then someone who only opened it), and the counts.
+     *
+     * @return array{step: ?string, label: ?string, counts: ?string}
+     */
+    private static function progress(Invitation $record): array
+    {
+        // Per loaded record (not per ID), so nothing is kept from an earlier request.
+        static $memo = null;
+        $memo ??= new \WeakMap;
+        if (isset($memo[$record])) {
+            return $memo[$record];
+        }
+        $service = app(InvitationProgress::class);
+        $steps = $record->progress->map(fn ($p) => $service->state($p)['step'])->countBy();
+        if ($steps->isEmpty()) {
+            return $memo[$record] = ['step' => null, 'label' => null, 'counts' => null];
+        }
+        $step = collect(['waiting', 'opened', 'done', 'gone'])->first(fn ($s) => $steps->has($s));
+        $labels = ['waiting' => __('Waiting for them'), 'opened' => __('Opened the link'), 'done' => __('Done'), 'gone' => __('Removed since')];
+        $counts = $steps->count() > 1 || $steps->first() > 1
+            ? collect(['done', 'waiting', 'opened'])->filter(fn ($s) => $steps->has($s))->map(fn ($s) => $labels[$s].': '.$steps[$s])->implode(' · ')
+            : null;
+
+        return $memo[$record] = ['step' => $step, 'label' => $labels[$step], 'counts' => $counts];
+    }
+
     public static function configure(Table $table): Table
     {
         return $table->columns([
@@ -53,6 +82,12 @@ class InvitationsTable
             TextColumn::make('used_by')->visibleFrom('md')->label(__('Used by'))->badge()->color('gray')->placeholder('—')
                 ->state(fn (Invitation $record) => $record->accounts->pluck('user.name')->filter()->unique()->values()->all())
                 ->url(fn (Invitation $record) => ($u = $record->accounts->first()?->user) ? UserResource::getUrl('edit', ['record' => $u]) : null),
+            TextColumn::make('progress')->visibleFrom('md')->label(__('How far'))->badge()->placeholder('—')
+                ->state(fn (Invitation $record) => self::progress($record)['label'])
+                ->color(fn (Invitation $record) => match (self::progress($record)['step']) {
+                    'done' => 'success', 'waiting' => 'warning', 'opened' => 'info', default => 'gray'
+                })
+                ->description(fn (Invitation $record) => self::progress($record)['counts']),
             TextColumn::make('access_days')->visibleFrom('md')->label(__('Access'))
                 ->state(fn (Invitation $record) => $record->access_days ? __(':days days', ['days' => $record->access_days]) : __('No end')),
             TextColumn::make('expires_at')->visibleFrom('lg')->label(__('Link valid until'))->dateTime('j M Y, H:i')->placeholder(__('No end'))->sortable(),
@@ -61,8 +96,10 @@ class InvitationsTable
                 ->color(fn (Invitation $record) => $record->problem() === null ? 'success' : ($record->awaiting_approval && $record->revoked_at === null ? 'warning' : 'gray')),
         ])
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['mediaServers', 'accounts.user', 'creator']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['mediaServers', 'accounts.user', 'creator', 'progress' => fn ($q) => $q->latest('opened_at')]))
             ->filters([
+                Filter::make('stuck')->label(__('Someone is stuck'))
+                    ->query(fn (Builder $query) => $query->whereIn('id', app(InvitationProgress::class)->stuck()->pluck('invitation_id')->unique()->all() ?: [0])),
                 Filter::make('awaiting')->label(__('Waits for approval'))->query(fn (Builder $query) => $query->where('awaiting_approval', true)->whereNull('revoked_at')),
                 TernaryFilter::make('open')->label(__('Open'))->queries(
                     true: fn (Builder $query) => Invitation::applyUsable($query),
@@ -83,6 +120,28 @@ class InvitationsTable
                             $pivot, $user instanceof User ? $user : null);
                         InvitationResource::showCode($code, $livewire);
                         InvitationResource::sendLink($invitation, $code, $data['send_to'] ?? null, $data['send_discord'] ?? null);
+                    }),
+                Action::make('progress')->label(__('How far'))->icon(Heroicon::OutlinedListBullet)->iconButton()->color('gray')->tooltip(__('Who got how far'))
+                    ->visible(fn (Invitation $record) => ! $record->is_template)
+                    ->slideOver()->modalHeading(fn (Invitation $record) => __('Who got how far'))
+                    ->modalDescription(__('From opening the link to being able to watch. Waiting: they still have to accept the Plex share, or finish their user on Silo\'s page.'))
+                    ->modalContent(fn (Invitation $record) => view('filament.admin.invitation-progress', ['rows' => $record->progress()->with('user')->latest('opened_at')->limit(50)->get()]))
+                    ->modalSubmitAction(false)->modalCancelActionLabel(__('Close'))
+                    ->extraModalFooterActions(fn (Action $action) => [
+                        $action->makeModalSubmitAction('remind', ['remind' => true])->label(__('Remind those waiting'))->icon(Heroicon::OutlinedBellAlert)->color('warning'),
+                        $action->makeModalSubmitAction('check', ['check' => true])->label(__('Check with the servers'))->icon(Heroicon::OutlinedArrowPath)->color('gray'),
+                    ])
+                    ->action(function (Invitation $record, array $arguments) {
+                        $service = app(InvitationProgress::class);
+                        if (! empty($arguments['check'])) {
+                            $failed = $service->check($record);
+                            $failed === []
+                                ? Notification::make()->title(__('Checked with the servers.'))->success()->send()
+                                : Notification::make()->title(__('Not every server answered'))->body(implode(', ', $failed))->warning()->send();
+                        } elseif (! empty($arguments['remind'])) {
+                            $count = $record->progress()->with(['user', 'invitation'])->whereNotNull('user_id')->get()->filter(fn ($p) => $service->remind($p))->count();
+                            Notification::make()->title(trans_choice(':count reminded|:count reminded', $count))->body($count === 0 ? __('Nobody is waiting, or they were reminded the last day.') : null)->success()->send();
+                        }
                     }),
                 Action::make('copyLink')->label(__('Copy link'))->icon(Heroicon::OutlinedClipboardDocument)->iconButton()->color('gray')
                     ->tooltip(__('Copy link'))

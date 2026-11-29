@@ -85,6 +85,12 @@ class Checks
                 $add('todo', __('Waiting: :count :what', ['count' => $count, 'what' => $what]), __('Waiting for you.'), $url);
             }
         }
+        $stuck = app(InvitationProgress::class)->stuck()->count();
+        if ($stuck > 0) {
+            $add('todo', trans_choice('Stuck on joining: :count person|Stuck on joining: :count people', $stuck, ['count' => $stuck]),
+                __('Opened an invitation without finishing, or still have to accept a Plex share or finish a Silo user. See who, and remind them.'),
+                InvitationResource::getUrl('index', ['filters' => ['stuck' => ['isActive' => true]]]));
+        }
         $unlinked = MediaServer::all()->sum(fn (MediaServer $m) => (int) $m->setting('unlinked', 0));
         if ($unlinked > 0) {
             $add('todo', __('Users on the servers not in Clubarr: :count', ['count' => $unlinked]), __('Import them, or clean them up, under Media servers.'), MediaServerResource::getUrl());

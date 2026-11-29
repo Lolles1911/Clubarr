@@ -246,3 +246,12 @@ settings saved. Never passwords or keys.
 - Posters on the front page and behind sign-in never have titles, and only
   those the page listed can be loaded by the visitor.
 
+## Invitation progress
+
+- Opening a link is counted once per visitor's session, and at most 30
+  unjoined openings are kept per invitation (bots and reloads add no more);
+  they are removed after 90 days. Nothing about the visitor is kept, only the
+  time.
+- A signed-in admin is never given an invitation's access without choosing
+  it; the choice is kept in the session and checked again on joining.
+

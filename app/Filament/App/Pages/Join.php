@@ -16,6 +16,7 @@ use App\Services\Applications;
 use App\Services\Audit;
 use App\Services\ExistingUsers;
 use App\Services\InvitationProblem;
+use App\Services\InvitationProgress;
 use App\Services\NewOnServers;
 use App\Services\PlexLogin;
 use App\Services\Redeemer;
@@ -77,6 +78,14 @@ class Join extends SimplePage
 
     public bool $plexPending = false;
 
+    /** A signed-in admin chose to add the invitation to their own account (else they are asked first). */
+    #[Locked]
+    public bool $ownAccountChosen = false;
+
+    /** This page's address (with the code), to come back to after signing out. */
+    #[Locked]
+    public ?string $here = null;
+
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
@@ -95,6 +104,14 @@ class Join extends SimplePage
                 $this->renewableId = $invitation !== null && $this->problem !== null && ! $invitation->is_template && $invitation->revoked_at === null && ! $invitation->awaiting_approval
                     && (($invitation->expires_at?->isPast() ?? false) || ($invitation->max_uses !== null && $invitation->uses >= $invitation->max_uses)) ? $invitation->id : null;
             }
+        }
+        $this->here = $code !== null ? route('filament.app.join', ['code' => $code]) : route('filament.app.join');
+        if (($opened = $this->invitation()) !== null) {
+            // An admin looking at a link (often to test it) is not someone on the way in.
+            if (! (Filament::auth()->user()?->is_admin ?? false)) {
+                app(InvitationProgress::class)->opened($opened);
+            }
+            $this->ownAccountChosen = session('join.own.'.$opened->id) === true;
         }
         $this->form->fill();
         // Back from signing in with Plex in another tab (phones): keep checking.
@@ -242,10 +259,48 @@ class Join extends SimplePage
             ]));
         }
 
+        $me = Filament::auth()->user();
+        // An admin who opens a link (often to test it) is asked first: their own account, or a new one.
+        if ($me instanceof User && $me->is_admin && ! $this->ownAccountChosen) {
+            return $schema->components([
+                Section::make(__('You are signed in as :name', ['name' => $me->name]))
+                    ->description(__('This invitation would be added to your own account (:email), without a new account or password. To try it as a new member, sign out first.', ['email' => $me->email]))
+                    ->schema([Actions::make([$this->signOutAndJoinAction(), $this->useMyAccountAction()])->fullWidth()]),
+            ]);
+        }
+
         return $schema->components(array_filter([
+            $me instanceof User ? Section::make()->compact()->schema([
+                Text::make(__('Signed in as :name (:email): the access is added to this account.', ['name' => $me->name, 'email' => $me->email])),
+                Actions::make([$this->signOutAndJoinAction()->label(__('Not you? Sign out and make a new account'))->link()->size('sm')]),
+            ]) : null,
             Form::make([EmbeddedSchema::make('form')])->id('form')->livewireSubmitHandler('join'),
-            ! Filament::auth()->check() ? Text::make(__('Already a member? Sign in first, then open the invitation link again.')) : null,
+            ! $me instanceof User ? Text::make(__('Already a member? Sign in first, then open the invitation link again.')) : null,
         ]));
+    }
+
+    /** Signs out (of the admin too) and opens the invitation again, as a visitor. */
+    public function signOutAndJoinAction(): Action
+    {
+        return Action::make('signOutAndJoin')->label(__('Sign out and join as someone new'))->icon('heroicon-m-arrow-right-start-on-rectangle')
+            ->action(function () {
+                Filament::auth()->logout();
+                session()->invalidate();
+                session()->regenerateToken();
+
+                return redirect()->to($this->here ?? url('/join'));
+            });
+    }
+
+    public function useMyAccountAction(): Action
+    {
+        return Action::make('useMyAccount')->label(__('Add it to my own account'))->color('gray')
+            ->action(function () {
+                // Remembered for this invitation in the session, and the page drawn again with the form.
+                session()->put('join.own.'.$this->invitationId, true);
+
+                return redirect()->to($this->here ?? url('/join'));
+            });
     }
 
     /** "Ask for a new link": an admin approves, and a new link comes by mail. Same answer whatever happens. */
@@ -363,6 +418,9 @@ class Join extends SimplePage
                 : ['identity' => new PlexIdentity('', $typed, str_contains($typed, '@') ? $typed : null), 'token' => ''];
         }
         $existing = Filament::auth()->user();
+        if ($existing instanceof User && $existing->is_admin && ! $this->ownAccountChosen) {
+            return null; // asked first (content())
+        }
         // A user they already have on Jellyfin/Emby: checked with its own password, then linked instead of made.
         $linked = [];
         if (! empty($data['existing']) && app(SiteSettings::class)->get('link_existing') !== '0') {
@@ -403,6 +461,7 @@ class Join extends SimplePage
             $user->forceFill(['newsletter' => true])->save();
             Audit::log('newsletter.subscribed', $user, [], $user->id);
         }
+        app(InvitationProgress::class)->joined($invitation, $user, $existing instanceof User);
         session()->forget(['join.plex.done', 'join.plex.pin']);
         if (! $existing) {
             Filament::auth()->login($user);

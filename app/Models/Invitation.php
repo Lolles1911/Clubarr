@@ -177,6 +177,12 @@ class Invitation extends Model
         return $this->hasMany(ServerAccount::class);
     }
 
+    /** @return HasMany<InvitationProgress, $this> who opened it, and how far they got */
+    public function progress(): HasMany
+    {
+        return $this->hasMany(InvitationProgress::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {

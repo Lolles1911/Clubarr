@@ -6,6 +6,7 @@ use App\Models\AccessRequest;
 use App\Models\AuditLog;
 use App\Models\ExtensionRequest;
 use App\Models\Invitation;
+use App\Models\InvitationProgress;
 use App\Models\KnownDevice;
 use App\Models\ServerCheck;
 use App\Models\Ticket;
@@ -48,6 +49,8 @@ class Retention
                 + WaitlistEntry::whereIn('status', ['joined', 'expired', 'removed'])->where('updated_at', '<', $before)->delete();
         }
         $removed['mails'] = app(MailLog::class)->prune();
+        // Opened links nobody joined with are forgotten after 90 days.
+        InvitationProgress::whereNull('account_at')->where('opened_at', '<', now()->subDays(90))->delete();
         ServerCheck::where('checked_at', '<', now()->subDays(90))->delete();
         // Devices not signed in on for over a year: a sign-in there is "new" again.
         KnownDevice::where('last_used_at', '<', now()->subDays(400))->delete();
