@@ -3,7 +3,7 @@
 What changed in each version of Clubarr. Each section is also the text of its
 release on GitHub (`.github/release-notes.sh` puts it there).
 
-## Unreleased
+## 0.15.0-beta (2026-11-29)
 
 ### Foyer, Clubarr's own look
 - **A new theme, Foyer**, and the one new sites start on: graphite rooms,
