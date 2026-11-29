@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\Tickets;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\NavigationGroup;
 use App\Filament\Admin\Resources\Tickets\Pages\ListTickets;
 use App\Filament\Admin\Resources\Tickets\Pages\ViewTicket;
@@ -58,7 +57,7 @@ class TicketResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
             TextColumn::make('subject')->label(__('Subject'))->weight('medium')->wrap()->searchable()
                 ->description(fn (Ticket $t) => $t->who().($t->mediaServer ? ' · '.$t->mediaServer->name : '')),
             TextColumn::make('category')->label(__('Category'))->badge()->color('gray')->formatStateUsing(fn (string $state) => Ticket::categories()[$state] ?? $state),

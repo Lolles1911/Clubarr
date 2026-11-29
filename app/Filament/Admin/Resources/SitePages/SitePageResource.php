@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\SitePages;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\Concerns\FullAdminsOnly;
 use App\Filament\Admin\NavigationGroup;
 use App\Filament\Admin\Resources\SitePages\Pages\CreateSitePage;
@@ -70,7 +69,7 @@ class SitePageResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
             TextColumn::make('title')->label(__('Title'))->weight('medium')->searchable()->description(fn (SitePage $p) => '/p/'.$p->slug),
             IconColumn::make('published')->label(__('Published'))->boolean(),
             IconColumn::make('in_menu')->label(__('In the menu'))->boolean(),

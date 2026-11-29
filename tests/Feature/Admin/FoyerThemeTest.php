@@ -18,11 +18,10 @@ class FoyerThemeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_new_site_starts_on_foyer_with_tables_and_its_tokens(): void
+    public function test_a_new_site_starts_on_foyer_with_its_tokens(): void
     {
         $this->assertSame('foyer', Theme::current());
         $this->assertSame('#e8b44c', Theme::accentHex());
-        $this->assertFalse(Theme::cards());
         $this->assertSame('Bricolage Grotesque', Theme::displayFont());
 
         $html = $this->followingRedirects()->get('/login')->assertOk()->getContent();

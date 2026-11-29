@@ -28,6 +28,7 @@
     --cb-step: #7c3aed;
     --cb-note: rgba(234, 179, 8, .12);
     --cb-warn: #f59e0b;
+    --cb-danger: #ef4444;
 
     /* Shape */
     --cb-r-xs: .5rem;
@@ -94,6 +95,13 @@
 .cb-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: var(--cb-r-full); background: currentColor; opacity: .45; flex: none; }
 .cb-dot.is-ok { background: var(--cb-success); opacity: 1; }
 .cb-dot.is-wait { background: var(--cb-warn); opacity: 1; }
+.cb-dot.is-bad { background: var(--cb-danger); opacity: 1; }
+
+/* The dashboard's "Needs you" (NeedsAttention). */
+.cb-attn { list-style: none; margin: 0; padding: 0; }
+.cb-attn-row { display: flex; align-items: center; gap: var(--cb-s-3); padding: .6rem 0; border-top: 1px solid var(--cb-rule); }
+.cb-attn-row:first-child { border-top: 0; padding-top: 0; }
+.cb-attn-row:last-child { padding-bottom: 0; }
 
 /* The membership card and the invitation's ticket and stub are drawn by the Foyer theme; elsewhere the page is as it was. */
 .cb-pass, .cb-ticket-venue, .cb-ticket-stub { display: none; }

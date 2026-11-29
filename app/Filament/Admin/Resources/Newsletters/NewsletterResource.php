@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\Newsletters;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\Concerns\FullAdminsOnly;
 use App\Filament\Admin\NavigationGroup;
 use App\Filament\Admin\Resources\Newsletters\Pages\CreateNewsletter;
@@ -87,7 +86,7 @@ class NewsletterResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
             TextColumn::make('subject')->label(__('Subject'))->weight('medium')->wrap()->searchable(),
             TextColumn::make('status')->label(__('Status'))->badge()->formatStateUsing(fn (string $state) => Newsletter::statuses()[$state] ?? $state)
                 ->color(fn (string $state) => match ($state) {

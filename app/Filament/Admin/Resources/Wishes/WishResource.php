@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\Wishes;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\NavigationGroup;
 use App\Filament\Admin\Resources\Wishes\Pages\ListWishes;
 use App\Models\Wish;
@@ -27,9 +26,9 @@ class WishResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedStar;
 
-    protected static ?int $navigationSort = 35;
+    protected static ?int $navigationSort = 40;
 
-    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Members;
+    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Community;
 
     public static function getModelLabel(): string
     {
@@ -62,7 +61,7 @@ class WishResource extends Resource
                 Notification::make()->title(__('Done.'))->success()->send();
             });
 
-        return CardsOrTable::apply($table, [
+        return $table->columns([
             TextColumn::make('title')->label(__('Title'))->weight('medium')->wrap()->searchable()->description(fn (Wish $w) => $w->note),
             TextColumn::make('votes')->label(__('Votes'))->sortable()->badge()->color('primary'),
             TextColumn::make('status')->label(__('Status'))->badge()->formatStateUsing(fn (string $state) => Wish::statuses()[$state] ?? $state)

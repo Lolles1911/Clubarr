@@ -8,6 +8,7 @@ use Filament\Support\Contracts\HasLabel;
 enum NavigationGroup: string implements HasLabel
 {
     case Members = 'members';
+    case Community = 'community';
     case Servers = 'servers';
     case Mail = 'mail';
     case Site = 'site';
@@ -18,6 +19,7 @@ enum NavigationGroup: string implements HasLabel
     {
         return match ($this) {
             self::Members => __('Members'),
+            self::Community => __('Community'),
             self::Servers => __('Servers'),
             self::Mail => __('Mail'),
             self::Site => __('Site'),

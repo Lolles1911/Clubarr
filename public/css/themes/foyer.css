@@ -23,6 +23,8 @@
     --cb-info: var(--cb-accent);
     --cb-step: var(--cb-accent);
     --cb-success: #6fbf8e;
+    --cb-warn: #e07b39;
+    --cb-danger: #e0695f;
     --cb-note: color-mix(in oklab, var(--cb-accent) 10%, var(--cb-loge));
     --cb-fill: #2b2e37;
     --cb-fill-soft: #262931;
@@ -178,7 +180,6 @@
 .cb-pass-valid dd.is-ended { color: #e0695f; }
 .cb-pass-servers { list-style: none; margin: .8rem 0 0; padding: .7rem 0 0; border-top: 1px solid var(--cb-line); display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
 .cb-pass-servers li { display: flex; align-items: center; gap: .5rem; }
-.cb-dot.is-wait { background: #e07b39; }
 
 @media (max-width: 640px) {
     .clubarr-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "apps" "pass"; }

@@ -213,10 +213,4 @@ final class Theme
 
         return $own ?? asset($png ? 'clubarr-icon.png' : 'clubarr-icon.svg');
     }
-
-    /** Lists shown as cards rather than tables (Streaming and Midnight; Foyer and Classic keep tables). */
-    public static function cards(): bool
-    {
-        return in_array(self::current(), ['streaming', 'midnight'], true);
-    }
 }
