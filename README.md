@@ -2,6 +2,11 @@
 
 # Clubarr
 
+> **Clubarr is no longer developed: 0.16.0-beta is its last version.** Its
+> invitations, media servers (Plex, Jellyfin, Emby, Silo), access requests and
+> waiting list are moving into [Paywarr](https://github.com/Lolles1911/paywarr),
+> which also handles payments. Clubarr keeps working as it is.
+
 **Invitations, accounts and a member page for your Plex, Jellyfin, Emby and
 Silo servers.** Self-hosted, one Docker container. *Beta.*
 
