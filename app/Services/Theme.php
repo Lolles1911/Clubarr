@@ -155,9 +155,16 @@ final class Theme
         $display = self::displayFont();
         $css = ':root{--cb-accent-hex:'.self::accentHex().';--cb-on-accent:'.self::onAccentHex().($display ? ";--cb-font-display:'".$display."'" : '').'}';
 
+        // Foyer's one moment of motion: decided here, before the page is drawn (no flicker), and played once (public/js/clubarr-motion.js).
+        $motion = self::current() === 'foyer' && app(SiteSettings::class)->get('animations') !== '0'
+            ? '<script>try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches){var s=sessionStorage,c=document.documentElement.classList;'
+                .'if(!s.getItem("cb-pass"))c.add("cb-enter-pass");if(!s.getItem("cb-ticket:"+location.pathname))c.add("cb-enter-ticket")}}catch(e){}</script>'
+                .'<script src="'.e(asset('js/clubarr-motion.js')).'?v='.e((string) config('clubarr.version')).'" defer></script>'
+            : '';
+
         return new HtmlString(
             ($display ? '<link rel="stylesheet" href="https://fonts.bunny.net/css?family='.e(strtolower(str_replace(' ', '-', $display))).':600,700,800&display=swap">' : '')
-            .'<style id="clubarr-tokens">'.$css.'</style>');
+            .'<style id="clubarr-tokens">'.$css.'</style>'.$motion);
     }
 
     /** Clubarr's base stylesheet (design tokens and shared pieces), for every theme; loaded before the theme's. */

@@ -5,7 +5,7 @@
 --}}
 <figure {{ $attributes->class('clubarr-poster') }}>
     @if ($src)
-        <img src="{{ $src }}" alt="" loading="lazy" onerror="{{ $hideOnError ? "this.closest('figure').style.display='none'" : "this.style.visibility='hidden'" }}">
+        <img src="{{ $src }}" alt="" loading="lazy" data-loading onload="this.removeAttribute('data-loading')" onerror="{{ $hideOnError ? "this.closest('figure').style.display='none'" : "this.style.visibility='hidden'" }}">
     @else
         <div class="cb-poster-ph">{{ $title }}</div>
     @endif

@@ -13,7 +13,9 @@
         try { if (sessionStorage.getItem(once)) return; sessionStorage.setItem(once, '1'); } catch (e) { /* private mode: celebrate anyway */ }
 
         const accent = getComputedStyle(root).getPropertyValue('--primary-500').trim() || '#e11d48';
-        const colours = [accent, '#ffffff', '#facc15', '#38bdf8', '#a78bfa', '#f472b6'];
+        // Foyer keeps to its own light: the accent, screen-white and the dim warm grey.
+        const foyer = getComputedStyle(root).getPropertyValue('--cb-salon').trim() !== '';
+        const colours = foyer ? [accent, '#ece6da', accent, '#a39e94'] : [accent, '#ffffff', '#facc15', '#38bdf8', '#a78bfa', '#f472b6'];
 
         const flash = document.createElement('div');
         flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9998;background:radial-gradient(circle at 50% 35%,' + accent + ',transparent 60%);opacity:.55;transition:opacity 1.1s ease';

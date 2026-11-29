@@ -24,7 +24,8 @@
     --cb-step: var(--cb-accent);
     --cb-success: #6fbf8e;
     --cb-warn: #e07b39;
-    --cb-danger: #e0695f;
+    --cb-danger: #e8766c;
+    --cb-field-edge: #757a88; /* 3:1 or more against every surface (WCAG 1.4.11) */
     --cb-note: color-mix(in oklab, var(--cb-accent) 10%, var(--cb-loge));
     --cb-fill: #2b2e37;
     --cb-fill-soft: #262931;
@@ -112,6 +113,9 @@
 .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-disabled) .fi-icon { color: inherit; }
 .fi-btn.fi-color-primary:not(.fi-outlined):not(.fi-disabled):hover { background-color: color-mix(in oklab, var(--cb-accent) 88%, var(--cb-screen)); }
 .fi-input-wrp { background: var(--cb-salon); }
+/* Where a field is must be visible: its edge reads against the panel (3:1), the light marks focus. */
+.fi-input-wrp:not(:focus-within):not(.fi-invalid) { --tw-ring-color: var(--cb-field-edge); }
+.fi-checkbox-input:not(:checked):not(:focus), .fi-radio-input:not(:checked):not(:focus) { --tw-ring-color: var(--cb-field-edge); }
 .fi-badge { border-radius: 999px; font-weight: 600; }
 
 /* A visible way through by keyboard, in the light. */
@@ -127,7 +131,7 @@
 .clubarr-hero-bg { display: none; }
 .clubarr-hero-title { font-family: var(--cb-display); font-size: clamp(1.75rem, 4.5vw, 2.75rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
 .clubarr-hero-sub { opacity: 1; color: var(--cb-dim); }
-.clubarr-hero-sub.is-ended { color: #e0695f; }
+.clubarr-hero-sub.is-ended { color: var(--cb-danger); }
 .clubarr-row-title { font-family: var(--cb-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -.015em; }
 .clubarr-row { scrollbar-color: var(--cb-line) transparent; }
 .clubarr-poster img { border-radius: var(--cb-r-sm); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
@@ -177,7 +181,7 @@
 .cb-pass-valid { margin: auto 0 0; padding-top: 1.1rem; }
 .cb-pass-valid dt { font-size: .75rem; color: var(--cb-dim); }
 .cb-pass-valid dd { margin: 0; font-family: var(--cb-display); font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
-.cb-pass-valid dd.is-ended { color: #e0695f; }
+.cb-pass-valid dd.is-ended { color: var(--cb-danger); }
 .cb-pass-servers { list-style: none; margin: .8rem 0 0; padding: .7rem 0 0; border-top: 1px solid var(--cb-line); display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
 .cb-pass-servers li { display: flex; align-items: center; gap: .5rem; }
 
@@ -222,4 +226,21 @@
     .cb-stats { grid-template-columns: minmax(0, 1fr); }
     .cb-stats-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; }
     .cb-stats .cb-stat-value { font-size: 1.25rem; text-align: right; }
+}
+
+/* ---- The one moment (html.cb-enter-*, decided in the head; public/js/clubarr-motion.js) ----
+ * The membership card slides in from the stub's side once a session; an invitation's stub
+ * drops into place once. Posters fade in as they arrive. All off with "reduce motion" or
+ * the admin's Animations switch (then the classes are never set).
+ */
+@keyframes cb-pass-in { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cb-stub-in { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+    html.cb-enter-pass:not(.cb-no-motion) .cb-pass { animation: cb-pass-in 700ms var(--cb-ease) 180ms backwards; }
+    html.cb-enter-ticket:not(.cb-no-motion) .cb-ticket-stub { animation: cb-stub-in 560ms var(--cb-ease) 260ms backwards; }
+    html.cb-js:not(.cb-no-motion) .clubarr-poster img { transition: opacity var(--cb-slow) var(--cb-ease); }
+    html.cb-js:not(.cb-no-motion) .clubarr-poster img[data-loading] { opacity: 0; }
+}
+@media (max-width: 640px) {
+    @keyframes cb-pass-in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
