@@ -14,7 +14,7 @@
                 @if ($logo)
                     <img src="{{ $logo }}" alt="{{ $site }}" style="max-height:44px;max-width:220px">
                 @else
-                    <div style="font-size:22px;font-weight:800;color:#ffffff">{{ $site }}</div>
+                    <div style="font-size:22px;font-weight:800;color:{{ \App\Services\Theme::onAccentHex() }}">{{ $site }}</div>
                 @endif
             </td></tr>
             <tr><td style="padding:28px">
@@ -41,7 +41,7 @@
                     {{ $expires ? __('The invitation can be used until :date.', ['date' => $expires]) : '' }}
                 </p>
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 22px"><tr><td style="border-radius:10px;background:{{ $color }}">
-                    <a href="{{ $link }}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none">{{ __('Accept the invitation') }}</a>
+                    <a href="{{ $link }}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:{{ \App\Services\Theme::onAccentHex() }};text-decoration:none">{{ __('Accept the invitation') }}</a>
                 </td></tr></table>
                 <p style="margin:0;font-size:13px;line-height:1.5;color:#71717a">{{ __('Open the link to make your account and start watching. It is personal; don\'t share it.') }}</p>
                 <p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#a1a1aa;word-break:break-all">{{ $link }}</p>

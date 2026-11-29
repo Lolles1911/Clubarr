@@ -22,8 +22,8 @@ class SiteSettings
         // Accent colour (#rrggbb; empty = violet).
         'brand_color' => '',
         'locale' => 'en',
-        // The look: streaming | midnight | classic (see Theme).
-        'theme' => 'streaming',
+        // The look: foyer | streaming | midnight | classic (see Theme).
+        'theme' => 'foyer',
         // Animations in the themes and the burst on an invitation ('1') or none ('0').
         'animations' => '1',
         // Members get "new episodes of your shows" ('1', each can turn it off) or not ('0').

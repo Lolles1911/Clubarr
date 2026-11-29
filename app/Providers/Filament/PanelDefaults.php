@@ -48,6 +48,7 @@ final class PanelDefaults
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn () => Backdrop::forSimplePage())
             // Clubarr's base (tokens and shared pieces, every theme), then the theme's own, after Filament's (see Theme).
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<link rel="stylesheet" href="'.e(Theme::baseStylesheet()).'">'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => Theme::tokens())
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => ($sheet = Theme::stylesheet()) !== null
                 ? new HtmlString('<link rel="stylesheet" href="'.e($sheet).'">') : '')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(

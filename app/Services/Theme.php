@@ -8,15 +8,32 @@ use Illuminate\Support\HtmlString;
 use Throwable;
 
 /**
- * The look of every page (Site → Look → Theme): "streaming" (dark,
+ * The look of every page (Site → Look → Theme): "foyer" (Clubarr's own:
+ * graphite, a warm projector light, calm tables), "streaming" (dark,
  * posters behind, glass cards), "midnight" (navy cards with bold colours,
  * like Wizarr) or "classic" (Filament's own, light or dark). Each has its
  * own stylesheet in public/css/themes and a default accent colour; the
- * admin's accent colour always wins.
+ * admin's accent colour always wins. New installations start on Foyer; older
+ * ones keep the theme they had (see the 2026_12_10 migration).
  */
 final class Theme
 {
-    public const THEMES = ['streaming', 'midnight', 'classic'];
+    public const THEMES = ['foyer', 'streaming', 'midnight', 'classic'];
+
+    /** Foyer's greys: cool graphite in the dark shades, warm screen-white in the light ones. */
+    private const FOYER_GRAY = [
+        50 => 'oklch(0.975 0.006 85)',
+        100 => 'oklch(0.927 0.017 85)',  // #ECE6DA, the text
+        200 => 'oklch(0.86 0.016 85)',
+        300 => 'oklch(0.78 0.015 82)',
+        400 => 'oklch(0.71 0.015 80)',   // #A39E94, text that says less
+        500 => 'oklch(0.56 0.012 270)',
+        600 => 'oklch(0.45 0.014 270)',
+        700 => 'oklch(0.37 0.016 270)',
+        800 => 'oklch(0.33 0.018 270)',  // #343844, lines
+        900 => 'oklch(0.26 0.014 270)',  // #23262E, panels
+        950 => 'oklch(0.215 0.012 270)', // #1A1C22, the room
+    ];
 
     /** @return array<string, string> */
     public static function options(): array
@@ -25,6 +42,7 @@ final class Theme
             'streaming' => __('Streaming: dark, posters in the background, glass cards'),
             'midnight' => __('Midnight: navy cards and bold colours (like Wizarr)'),
             'classic' => __('Classic: light or dark, plain'),
+            'foyer' => __('Foyer: graphite and a warm light, calm tables (Clubarr\'s own)'),
         ];
     }
 
@@ -32,7 +50,7 @@ final class Theme
     {
         $theme = (string) app(SiteSettings::class)->get('theme');
 
-        return in_array($theme, self::THEMES, true) ? $theme : 'streaming';
+        return in_array($theme, self::THEMES, true) ? $theme : 'foyer';
     }
 
     /** Dark only, except Classic. */
@@ -48,6 +66,7 @@ final class Theme
         $own = preg_match('/^#[0-9a-fA-F]{6}$/', $hex) ? Color::hex($hex) : null;
 
         return match (self::current()) {
+            'foyer' => ['primary' => $own ?? Color::hex('#e8b44c'), 'gray' => self::FOYER_GRAY],
             'streaming' => ['primary' => $own ?? Color::Rose, 'gray' => Color::Neutral],
             'midnight' => ['primary' => $own ?? Color::hex('#f43f5e'), 'gray' => Color::Slate],
             default => ['primary' => $own ?? Color::Violet, 'gray' => Color::Zinc],
@@ -63,14 +82,44 @@ final class Theme
         }
 
         return match (self::current()) {
+            'foyer' => '#e8b44c',
             'streaming' => '#e11d48',
             'midnight' => '#f43f5e',
             default => '#7c3aed',
         };
     }
 
+    /** Text on the accent colour (buttons, a mail's top): dark or white, whichever reads better. */
+    public static function onAccentHex(): string
+    {
+        $hex = ltrim(self::accentHex(), '#');
+        $channel = function (string $pair): float {
+            $c = hexdec($pair) / 255;
+
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        };
+        $l = 0.2126 * $channel(substr($hex, 0, 2)) + 0.7152 * $channel(substr($hex, 2, 2)) + 0.0722 * $channel(substr($hex, 4, 2));
+        $dark = 0.0113; // #1a1c22
+
+        return ($l + 0.05) / ($dark + 0.05) > 1.05 / ($l + 0.05) ? '#1a1c22' : '#ffffff';
+    }
+
+    /**
+     * Colours for the pages outside Filament (front page, status, unsubscribe).
+     *
+     * @return array{bg: string, card: string, line: string, text: string, muted: string, radius: string, flat: bool}
+     */
+    public static function pageColors(): array
+    {
+        return match (self::current()) {
+            'foyer' => ['bg' => '#1a1c22', 'card' => '#23262e', 'line' => '#343844', 'text' => '#ece6da', 'muted' => '#a39e94', 'radius' => '4px', 'flat' => true],
+            'midnight' => ['bg' => '#0f172a', 'card' => '#1e293b', 'line' => 'rgba(255,255,255,.08)', 'text' => '#e4e4e7', 'muted' => '#a1a1aa', 'radius' => '10px', 'flat' => false],
+            default => ['bg' => '#07070a', 'card' => 'rgba(255,255,255,.04)', 'line' => 'rgba(255,255,255,.08)', 'text' => '#e4e4e7', 'muted' => '#a1a1aa', 'radius' => '999px', 'flat' => false],
+        };
+    }
+
     /** Fonts the admin can choose (all on fonts.bunny.net, which the pages may load). */
-    public const FONTS = ['Inter', 'Outfit', 'Plus Jakarta Sans', 'DM Sans', 'Manrope', 'Poppins', 'Montserrat', 'Nunito', 'Lato', 'Raleway', 'Space Grotesk', 'Merriweather', 'Playfair Display'];
+    public const FONTS = ['Instrument Sans', 'Bricolage Grotesque', 'Inter', 'Outfit', 'Plus Jakarta Sans', 'DM Sans', 'Manrope', 'Poppins', 'Montserrat', 'Nunito', 'Lato', 'Raleway', 'Space Grotesk', 'Merriweather', 'Playfair Display'];
 
     public static function font(): string
     {
@@ -80,10 +129,35 @@ final class Theme
         }
 
         return match (self::current()) {
+            'foyer' => 'Instrument Sans',
             'streaming' => 'Outfit',
             'midnight' => 'Plus Jakarta Sans',
             default => 'Inter',
         };
+    }
+
+    /**
+     * Foyer's face for headings and big numbers, when the admin has not chosen a font of their own
+     * (then that one is used everywhere); null for the other themes.
+     */
+    public static function displayFont(): ?string
+    {
+        return self::current() === 'foyer' && ! in_array((string) app(SiteSettings::class)->get('font'), self::FONTS, true)
+            ? 'Bricolage Grotesque' : null;
+    }
+
+    /**
+     * The tokens that depend on settings, for the head of every page: the accent as typed,
+     * the text on it, and the display face (with its stylesheet).
+     */
+    public static function tokens(): HtmlString
+    {
+        $display = self::displayFont();
+        $css = ':root{--cb-accent-hex:'.self::accentHex().';--cb-on-accent:'.self::onAccentHex().($display ? ";--cb-font-display:'".$display."'" : '').'}';
+
+        return new HtmlString(
+            ($display ? '<link rel="stylesheet" href="https://fonts.bunny.net/css?family='.e(strtolower(str_replace(' ', '-', $display))).':600,700,800&display=swap">' : '')
+            .'<style id="clubarr-tokens">'.$css.'</style>');
     }
 
     /** Clubarr's base stylesheet (design tokens and shared pieces), for every theme; loaded before the theme's. */
@@ -140,9 +214,9 @@ final class Theme
         return $own ?? asset($png ? 'clubarr-icon.png' : 'clubarr-icon.svg');
     }
 
-    /** Lists shown as cards rather than tables (Streaming and Midnight). */
+    /** Lists shown as cards rather than tables (Streaming and Midnight; Foyer and Classic keep tables). */
     public static function cards(): bool
     {
-        return self::current() !== 'classic';
+        return in_array(self::current(), ['streaming', 'midnight'], true);
     }
 }

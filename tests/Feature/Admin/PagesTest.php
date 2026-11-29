@@ -48,7 +48,7 @@ class PagesTest extends TestCase
         $admin = new User(['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'Admin-pass-1234']);
         $admin->is_admin = true;
         $admin->save();
-        foreach (['streaming' => true, 'midnight' => true, 'classic' => false] as $theme => $sheet) {
+        foreach (['foyer' => true, 'streaming' => true, 'midnight' => true, 'classic' => false] as $theme => $sheet) {
             app(SiteSettings::class)->set(['admin_2fa_required' => '0', 'theme' => $theme]);
             $this->actingAs($admin);
             foreach (['/admin', '/admin/invitations', '/admin/users', '/profile', '/'] as $path) {
