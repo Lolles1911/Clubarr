@@ -108,7 +108,7 @@ class Join extends SimplePage
         $this->here = $code !== null ? route('filament.app.join', ['code' => $code]) : route('filament.app.join');
         if (($opened = $this->invitation()) !== null) {
             // An admin looking at a link (often to test it) is not someone on the way in.
-            if (! (Filament::auth()->user()?->is_admin ?? false)) {
+            if (! (Filament::auth()->user()->is_admin ?? false)) {
                 app(InvitationProgress::class)->opened($opened);
             }
             $this->ownAccountChosen = session('join.own.'.$opened->id) === true;
