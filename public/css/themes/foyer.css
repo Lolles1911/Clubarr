@@ -146,3 +146,79 @@
     html:not(.cb-no-motion) .fi-btn { transition: background-color var(--cb-fast) var(--cb-ease), transform var(--cb-fast) var(--cb-ease); }
     html:not(.cb-no-motion) .fi-btn:not(.fi-disabled):active { transform: scale(.98); }
 }
+
+/* ---- The membership card (x-cb.pass): the stub of the greeting ----------------
+ * The greeting on the left, the card on the right behind a perforated line with
+ * two notches; on a phone the card comes below, behind a line across.
+ */
+.clubarr-hero {
+    --cb-pass-w: 17rem;
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--cb-pass-w); grid-template-areas: "main pass" "apps pass";
+    gap: 0; padding: 0; overflow: hidden; align-items: start;
+}
+.clubarr-hero-main { grid-area: main; padding: 1.75rem 1.75rem 1rem; }
+.clubarr-hero-apps { grid-area: apps; align-self: end; padding: 0 1.75rem 1.75rem; }
+.clubarr-hero > .clubarr-hero-more { right: calc(var(--cb-pass-w) + .9rem); }
+.cb-pass {
+    grid-area: pass; position: relative; display: flex; flex-direction: column; gap: .2rem; height: 100%;
+    padding: 1.5rem 1.5rem 1.4rem 1.75rem; background: var(--cb-loge-up); border-left: 1px dashed var(--cb-line);
+}
+.cb-pass::before, .cb-pass::after {
+    content: ""; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--cb-salon); box-shadow: inset 0 0 0 1px var(--cb-line);
+}
+.cb-pass::before { top: -11px; }
+.cb-pass::after { bottom: -11px; }
+.cb-pass-venue { font-size: .8rem; color: var(--cb-dim); }
+.cb-pass-name { font-family: var(--cb-display); font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; margin-top: .35rem; }
+.cb-pass-since { font-size: .8rem; color: var(--cb-dim); }
+.cb-pass-valid { margin: auto 0 0; padding-top: 1.1rem; }
+.cb-pass-valid dt { font-size: .75rem; color: var(--cb-dim); }
+.cb-pass-valid dd { margin: 0; font-family: var(--cb-display); font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.cb-pass-valid dd.is-ended { color: #e0695f; }
+.cb-pass-servers { list-style: none; margin: .8rem 0 0; padding: .7rem 0 0; border-top: 1px solid var(--cb-line); display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
+.cb-pass-servers li { display: flex; align-items: center; gap: .5rem; }
+.cb-dot.is-wait { background: #e07b39; }
+
+@media (max-width: 640px) {
+    .clubarr-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "apps" "pass"; }
+    .clubarr-hero-main { padding: 1.25rem 1.25rem .75rem; }
+    .clubarr-hero-apps { padding: 0 1.25rem 1.25rem; }
+    .clubarr-hero > .clubarr-hero-more { right: .9rem; }
+    .cb-pass { border-left: 0; border-top: 1px dashed var(--cb-line); padding: 1.25rem; }
+    .cb-pass::before { top: -11px; left: -11px; }
+    .cb-pass::after { top: -11px; bottom: auto; left: auto; right: -11px; }
+}
+
+/* ---- The invitation as a ticket (x-cb.ticket) ----------------------------------- */
+.cb-ticket { position: relative; background: var(--cb-salon); border: 1px solid var(--cb-line); border-radius: var(--cb-r-md); overflow: hidden; }
+.cb-ticket-main { padding: 1.25rem 1.25rem 1.1rem; }
+.cb-ticket-venue { display: block; font-family: var(--cb-display); font-size: 1.15rem; font-weight: 700; letter-spacing: -.015em; }
+.cb-ticket-days { display: none !important; }
+.cb-ticket .cb-quote { background: var(--cb-loge); }
+.cb-ticket-stub {
+    position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem;
+    padding: 1rem 1.25rem; background: var(--cb-loge-up); border-top: 1px dashed var(--cb-line);
+}
+.cb-ticket-stub::before, .cb-ticket-stub::after {
+    content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--cb-loge); box-shadow: inset 0 0 0 1px var(--cb-line);
+}
+.cb-ticket-stub::before { left: -11px; }
+.cb-ticket-stub::after { right: -11px; }
+.cb-ticket-label { font-size: .75rem; color: var(--cb-dim); }
+.cb-ticket-value { font-family: var(--cb-display); font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+
+/* ---- Numbers (x-cb.stats): one strip, lines between ---------------------------- */
+.cb-stats {
+    display: grid; grid-template-columns: repeat(var(--cb-n, 3), minmax(0, 1fr)); gap: 1px;
+    background: var(--cb-line); border-radius: var(--cb-r-lg); overflow: hidden; box-shadow: 0 0 0 1px var(--cb-line);
+}
+.cb-stats-cell { background: var(--cb-loge); padding: 1rem 1.25rem; min-width: 0; }
+.cb-stats .cb-stat-value { font-size: 1.6rem; line-height: 1.2; }
+.cb-stats .cb-stat-value.is-long { font-size: 1.15rem; }
+@media (max-width: 640px) {
+    .cb-stats { grid-template-columns: minmax(0, 1fr); }
+    .cb-stats-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; }
+    .cb-stats .cb-stat-value { font-size: 1.25rem; text-align: right; }
+}

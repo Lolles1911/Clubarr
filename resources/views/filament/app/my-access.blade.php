@@ -18,7 +18,7 @@
         <div class="clubarr-hero-more">
             <x-filament-actions::group :actions="$this->moreActions()" :label="__('More')" icon="heroicon-m-ellipsis-horizontal" color="gray" :button="true" size="sm" dropdown-placement="bottom-end" />
         </div>
-        <div>
+        <div class="clubarr-hero-main">
             <h2 class="clubarr-hero-title">{{ __('Hi :name', ['name' => \Illuminate\Support\Str::before($member->name, ' ')]) }}</h2>
             @if ($member->access_expires_at)
                 @if ($member->hasAccessExpired())
@@ -43,6 +43,7 @@
                 @endforeach
             </div>
         @endif
+        <x-cb.pass :member="$member" :accounts="$accounts" />
     </section>
 
     @if ($accounts->isEmpty())
@@ -198,11 +199,8 @@
 
     @php($stats = $this->stats())
     @if ($stats !== null && $accounts->isNotEmpty())
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem">
-            @foreach ([[__('Watched, 7 days'), __(':hours h', ['hours' => $stats['hours7']])], [__('Watched, 30 days'), __(':hours h', ['hours' => $stats['hours30']])], [__('Plays, 30 days'), $stats['plays30']]] as [$label, $value])
-                <x-cb.stat :label="$label" :value="$value" />
-            @endforeach
-        </div>
+        <x-cb.stats style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem"
+            :items="[[__('Watched, 7 days'), __(':hours h', ['hours' => $stats['hours7']])], [__('Watched, 30 days'), __(':hours h', ['hours' => $stats['hours30']])], [__('Plays, 30 days'), $stats['plays30']]]" />
         <div style="text-align:right;margin-top:-.5rem"><x-filament::link :href="\Filament\Facades\Filament::getPanel('app')->getProfileUrl(['tab' => 'numbers'])" size="sm">{{ __('More numbers') }}</x-filament::link></div>
     @endif
 

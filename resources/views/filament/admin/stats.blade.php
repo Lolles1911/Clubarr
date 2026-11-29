@@ -8,11 +8,8 @@
                 <x-filament::button size="sm" :color="$days === $d ? 'primary' : 'gray'" wire:click="$set('days', {{ $d }})">{{ $label }}</x-filament::button>
             @endforeach
         </div>
-        <div class="cb-grid" style="--cb-min:10rem">
-            @foreach ([[__('Hours watched'), $s['hours']], [__('Plays'), $s['plays']], [__('Members who watched'), count(array_filter($s['people']))]] as [$label, $value])
-                <x-cb.stat :label="$label" :value="$value" />
-            @endforeach
-        </div>
+        <x-cb.stats class="cb-grid" style="--cb-min:10rem"
+            :items="[[__('Hours watched'), $s['hours']], [__('Plays'), $s['plays']], [__('Members who watched'), count(array_filter($s['people']))]]" />
         <x-filament::section :heading="__('Hours per day')">
             <x-bars :values="$s['days']" :labels="array_map(fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('j/n'), array_keys($s['days']))" :every="max(1, intdiv(count($s['days']), 10))" />
         </x-filament::section>

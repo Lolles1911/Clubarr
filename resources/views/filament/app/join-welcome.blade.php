@@ -1,5 +1,5 @@
 {{-- The first step of an invitation: who invites, the greeting, what you get, and what is waiting. --}}
-<div class="cb-stack" style="--cb-gap:1rem" data-clubarr-celebrate="">
+<x-cb.ticket :days="$welcome['days']" :expires="$welcome['expires'] ?? null" data-clubarr-celebrate="">
     @if (filled($welcome['greeting']))
         <figure class="cb-quote">
             <blockquote>{!! nl2br(e($welcome['greeting'])) !!}</blockquote>
@@ -21,7 +21,7 @@
             @foreach ($welcome['servers'] as $server)
                 <li style="display:flex;gap:.5rem;align-items:center"><x-filament::icon icon="heroicon-m-check-circle" class="cb-icon" />{{ $server['name'] }} <span class="cb-faint">({{ $server['type'] }})</span></li>
             @endforeach
-            <li style="display:flex;gap:.5rem;align-items:center"><x-filament::icon icon="heroicon-m-clock" class="cb-icon" />{{ $welcome['days'] ? __('Access for :days days', ['days' => $welcome['days']]) : __('Access until it is ended') }}</li>
+            <li class="cb-ticket-days" style="display:flex;gap:.5rem;align-items:center"><x-filament::icon icon="heroicon-m-clock" class="cb-icon" />{{ $welcome['days'] ? __('Access for :days days', ['days' => $welcome['days']]) : __('Access until it is ended') }}</li>
         </ul>
     </div>
 
@@ -36,4 +36,4 @@
             </div>
         </div>
     @endif
-</div>
+</x-cb.ticket>
