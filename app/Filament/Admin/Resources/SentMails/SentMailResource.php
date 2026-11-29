@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\SentMails;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\Concerns\FullAdminsOnly;
 use App\Filament\Admin\NavigationGroup;
 use App\Filament\Admin\Resources\SentMails\Pages\ListSentMails;
@@ -62,7 +61,7 @@ class SentMailResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
             TextColumn::make('subject')->label(__('Subject'))->weight('medium')->wrap()->searchable(['subject', 'to'])
                 ->description(fn (SentMail $m) => $m->to),
             TextColumn::make('kind')->label(__('Kind'))->badge()->color('gray')->state(fn (SentMail $m) => $m->kindLabel()),

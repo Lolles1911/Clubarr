@@ -7,10 +7,10 @@
         </x-filament::section>
     @endif
     <x-filament::section>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem">
+        <div class="cb-split">
             <div>
-                <p style="font-size:1rem;font-weight:600">{{ $this->remaining() === 0 ? __('You have no invitations left this month.') : ($this->remaining() === 1 ? __('You can invite 1 more person this month.') : __('You can invite :count more people this month.', ['count' => $this->remaining()])) }}</p>
-                <p style="opacity:.75;font-size:.9rem;margin-top:.25rem">{{ __('Each invitation is for one person and works for :days days.', ['days' => \App\Services\MemberInvites::VALID_DAYS]) }}</p>
+                <p class="cb-strong">{{ $this->remaining() === 0 ? __('You have no invitations left this month.') : ($this->remaining() === 1 ? __('You can invite 1 more person this month.') : __('You can invite :count more people this month.', ['count' => $this->remaining()])) }}</p>
+                <p class="cb-muted cb-text-md" style="margin-top:.25rem">{{ __('Each invitation is for one person and works for :days days.', ['days' => \App\Services\MemberInvites::VALID_DAYS]) }}</p>
             </div>
             {{ $this->inviteAction }}
         </div>
@@ -19,11 +19,11 @@
     @php($mine = $this->mine())
     @if ($mine->isNotEmpty())
         <x-filament::section :heading="__('Your invitations')">
-            <ul style="display:flex;flex-direction:column;gap:.6rem;margin:0;padding:0;list-style:none;font-size:.92rem">
+            <ul class="cb-list" style="gap:.6rem;font-size:.92rem">
                 @foreach ($mine as $invitation)
                     @php($joined = $invitation->accounts->pluck('user.name')->filter()->unique()->implode(', '))
-                    <li style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
-                        <span>{{ $invitation->label }} <span style="opacity:.6">· {{ $invitation->created_at->translatedFormat('j M') }}</span></span>
+                    <li class="cb-split" style="align-items:normal">
+                        <span>{{ $invitation->label }} <span class="cb-faint">· {{ $invitation->created_at->translatedFormat('j M') }}</span></span>
                         <x-filament::badge :color="$joined ? 'success' : ($invitation->isUsable() ? 'warning' : 'gray')">
                             {{ $joined ? __('Joined: :name', ['name' => $joined]) : ($invitation->isUsable() ? __('Waiting') : __('Expired')) }}
                         </x-filament::badge>

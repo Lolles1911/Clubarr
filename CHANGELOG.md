@@ -3,6 +3,44 @@
 What changed in each version of Clubarr. Each section is also the text of its
 release on GitHub (`.github/release-notes.sh` puts it there).
 
+## Unreleased
+
+### Foyer, Clubarr's own look
+- **A new theme, Foyer**, and the one new sites start on: graphite rooms,
+  warm screen-white text and one warm light (amber, or your accent colour).
+  Panels are told apart by tone and a thin line instead of shadows and
+  glass; Instrument Sans for text, Bricolage Grotesque for headings and
+  big numbers (your own font, when chosen, is used for both).
+- **A membership card** on members' page: your club, the member, member
+  since, how long the access lasts, and the servers. It slides in once a
+  session.
+- **Invitations as a ticket**: the welcome step and the invitation mail
+  have a stub with how long the access lasts and until when the
+  invitation can be used.
+- **Numbers in one strip** (My access, My page, Statistics), stacked on a
+  phone.
+- **Already set up?** Your site keeps the theme it has; Foyer is under
+  Site → Look → Theme. Streaming, Midnight and Classic are still there.
+
+### Admin
+- **"Needs you"** at the top of the dashboard: what is broken or waiting,
+  worst first, each with a link. Advice on the set-up stays under Checks.
+- **A Community group** in the menu: club posts, movie nights,
+  challenges and wishes.
+- **Lists are tables in every theme** (members, invitations, tickets and
+  the others), easier to scan, sort and compare. Own CSS aimed at the
+  cards (`.fi-ta-content-grid`) no longer applies.
+
+### Smaller
+- Text on the accent colour (buttons, mails) is dark or white, whichever
+  reads better, so a light accent works.
+- Avatars use the accent colour.
+- In Foyer, fields have an edge you can see (3:1) and keyboard focus is
+  marked in the accent colour; the small grey text in invitation mails is
+  darker, so it can be read.
+- The pages share one stylesheet of design tokens (`public/css/clubarr.css`);
+  the views have far fewer inline styles.
+
 ## 0.14.0-beta (2026-12-05)
 
 ### The club

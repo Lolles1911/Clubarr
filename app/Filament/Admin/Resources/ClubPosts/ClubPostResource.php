@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\ClubPosts;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\NavigationGroup;
 use App\Filament\Admin\Resources\ClubPosts\Pages\ListClubPosts;
 use App\Models\ClubPost;
@@ -25,9 +24,9 @@ class ClubPostResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static ?int $navigationSort = 36;
+    protected static ?int $navigationSort = 10;
 
-    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Members;
+    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Community;
 
     protected static ?string $slug = 'club-posts';
 
@@ -65,7 +64,7 @@ class ClubPostResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
             TextColumn::make('body')->label(__('Text'))->wrap()->limit(300)->searchable()
                 ->description(fn (ClubPost $p) => ($p->author->name ?? __('Someone who left')).($p->parent_id ? ' · '.__('comment') : '')),
             TextColumn::make('reports')->label(__('Reports'))->badge()->color(fn (int $state) => $state > 0 ? 'danger' : 'gray')->sortable(),

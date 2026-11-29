@@ -1,13 +1,13 @@
 <x-filament-widgets::widget>
     <x-filament::section :heading="__('Getting started')">
-        <ol style="display:flex;flex-direction:column;gap:.6rem">
+        <ol class="cb-stack" style="--cb-gap:.6rem">
             @foreach ($this->steps() as $i => $step)
-                <li style="display:flex;align-items:center;gap:.75rem">
+                <li style="display:flex;align-items:center;gap:var(--cb-s-3)">
                     @if ($step['done'])
-                        <x-filament::icon icon="heroicon-s-check-circle" style="width:1.25rem;height:1.25rem;color:#22c55e" />
-                        <span style="opacity:.6;text-decoration:line-through">{{ $step['label'] }}</span>
+                        <x-filament::icon icon="heroicon-s-check-circle" style="width:1.25rem;height:1.25rem;color:var(--cb-success)" />
+                        <span class="cb-step-done">{{ $step['label'] }}</span>
                     @else
-                        <span style="display:inline-flex;width:1.25rem;height:1.25rem;align-items:center;justify-content:center;border-radius:999px;background:#7c3aed;color:#fff;font-size:.7rem;font-weight:700">{{ $i + 1 }}</span>
+                        <span class="cb-step-no">{{ $i + 1 }}</span>
                         <x-filament::link :href="$step['url']">{{ $step['label'] }}</x-filament::link>
                     @endif
                 </li>

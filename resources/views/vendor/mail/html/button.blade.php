@@ -6,7 +6,7 @@
 <table border="0" cellpadding="0" cellspacing="0" role="presentation">
 <tr>
 <td>
-<a href="{{ $url }}" class="button" target="_blank" rel="noopener" style="background-color:{{ $accent }};border:solid {{ $accent }};border-width:10px 22px;border-radius:10px;color:#ffffff;font-weight:600">{!! $slot !!}</a>
+<a href="{{ $url }}" class="button" target="_blank" rel="noopener" style="background-color:{{ $accent }};border:solid {{ $accent }};border-width:10px 22px;border-radius:{{ \App\Services\Theme::current() === 'foyer' ? '4px' : '10px' }};color:{{ \App\Services\Theme::onAccentHex() }};font-weight:600">{!! $slot !!}</a>
 </td>
 </tr>
 </table>

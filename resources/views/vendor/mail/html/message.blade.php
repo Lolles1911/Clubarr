@@ -7,7 +7,8 @@
 @if ($look['logo'])
 <img src="{{ $look['logo'] }}" alt="{{ $look['site'] }}" style="max-height:44px;max-width:220px;border:0">
 @else
-<span style="font-size:22px;font-weight:800;color:{{ $look['color'] }}">{{ $look['site'] }}</span>
+{{-- The accent as text on white only when it reads (a light accent, like Foyer's amber, would not). --}}
+<span style="font-size:22px;font-weight:800;color:{{ \App\Services\Theme::onAccentHex() === '#ffffff' ? $look['color'] : '#1a1c22' }}">{{ $look['site'] }}</span>
 @endif
 </a>
 </td>

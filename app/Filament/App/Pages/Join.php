@@ -225,6 +225,7 @@ class Join extends SimplePage
             'text' => app(SiteSettings::class)->get('invite_welcome'),
             'servers' => $invitation->mediaServers->filter(fn (MediaServer $s) => $s->is_enabled)->map(fn (MediaServer $s) => ['name' => $s->name, 'type' => $s->type->label()])->values()->all(),
             'days' => $invitation->access_days,
+            'expires' => $invitation->expires_at?->translatedFormat(__('j F Y')),
             'posters' => $posters,
         ];
     }

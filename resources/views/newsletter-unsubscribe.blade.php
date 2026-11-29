@@ -1,4 +1,5 @@
 {{-- Leave the newsletter. No scripts. --}}
+@php($pc = \App\Services\Theme::pageColors())
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -8,12 +9,12 @@
     <title>{{ __('Newsletter') }} · {{ $site }}</title>
     <link rel="icon" href="{{ asset('clubarr-icon.svg') }}">
     <style>
-        :root { --accent: {{ $color }}; --bg: {{ $theme === 'midnight' ? '#0f172a' : '#07070a' }}; }
-        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: #e4e4e7; font: 16px/1.55 system-ui, sans-serif; }
+        :root { --accent: {{ $color }}; --bg: {{ $pc['bg'] }}; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: {{ $pc['text'] }}; font: 16px/1.55 system-ui, sans-serif; }
         main { max-width: 440px; padding: 32px 20px; text-align: center; }
         h1 { font-size: 1.6rem; margin: 0 0 8px; }
-        p { color: #a1a1aa; }
-        button { margin-top: 12px; padding: 12px 22px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        p { color: {{ $pc['muted'] }}; }
+        button { margin-top: 12px; padding: 12px 22px; border: 0; border-radius: {{ $pc['flat'] ? '4px' : '10px' }}; background: var(--accent); color: {{ \App\Services\Theme::onAccentHex() }}; font: inherit; font-weight: 600; cursor: pointer; }
         a { color: var(--accent); }
     </style>
 </head>

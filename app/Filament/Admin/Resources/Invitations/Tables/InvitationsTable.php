@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\Invitations\Tables;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\Resources\Invitations\InvitationResource;
 use App\Filament\Admin\Resources\Users\UserResource;
 use App\Integrations\Discord;
@@ -44,7 +43,7 @@ class InvitationsTable
 
     public static function configure(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
 
             TextColumn::make('label')->label(__('Note'))->searchable()->placeholder('—')
                 ->description(fn (Invitation $record) => $record->is_template ? __('Template') : ($record->code() ?? $record->code_hint.'…').($record->by_member && $record->creator ? ' · '.__('from :name', ['name' => $record->creator->name]) : '')),

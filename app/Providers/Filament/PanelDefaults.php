@@ -46,7 +46,9 @@ final class PanelDefaults
                     ['href' => route('filament.app.sso.redirect'), 'label' => SingleSignOn::label()])) : '')
             // Behind sign-in, invitation and other simple pages: the admin's background, or the theme's (Streaming: posters).
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn () => Backdrop::forSimplePage())
-            // The theme's own stylesheet, after Filament's (see Theme).
+            // Clubarr's base (tokens and shared pieces, every theme), then the theme's own, after Filament's (see Theme).
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<link rel="stylesheet" href="'.e(Theme::baseStylesheet()).'">'))
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => Theme::tokens())
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => ($sheet = Theme::stylesheet()) !== null
                 ? new HtmlString('<link rel="stylesheet" href="'.e($sheet).'">') : '')
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(

@@ -1,4 +1,5 @@
 {{-- The public status page: servers, uptime and planned maintenance; nothing about members. No scripts. --}}
+@php($pc = \App\Services\Theme::pageColors())
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -10,12 +11,12 @@
     <link rel="icon" href="{{ asset('clubarr-icon.svg') }}">
     <link rel="stylesheet" href="https://fonts.bunny.net/css?family={{ urlencode(strtolower(str_replace(' ', '-', $font))) }}:400,600,800&display=swap">
     <style>
-        :root { --accent: {{ $color }}; --bg: {{ $theme === 'midnight' ? '#0f172a' : '#07070a' }}; --card: {{ $theme === 'midnight' ? '#1e293b' : 'rgba(255,255,255,.04)' }}; }
-        body { margin: 0; min-height: 100vh; background: radial-gradient(1000px 500px at 50% -10%, color-mix(in oklab, var(--accent) 28%, transparent), transparent 70%), var(--bg); color: #e4e4e7; font: 16px/1.55 '{{ $font }}', system-ui, sans-serif; }
+        :root { --accent: {{ $color }}; --bg: {{ $pc['bg'] }}; --card: {{ $pc['card'] }}; }
+        body { margin: 0; min-height: 100vh; background: {{ $pc['flat'] ? '' : 'radial-gradient(1000px 500px at 50% -10%, color-mix(in oklab, var(--accent) 28%, transparent), transparent 70%),' }} var(--bg); color: {{ $pc['text'] }}; font: 16px/1.55 '{{ $font }}', system-ui, sans-serif; }
         main { max-width: 680px; margin: 0 auto; padding: 48px 20px; }
         h1 { margin: 0 0 4px; font-size: 2rem; letter-spacing: -.02em; }
-        .sub { color: #a1a1aa; margin: 0 0 28px; }
-        .card { background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 6px 20px; }
+        .sub { color: {{ $pc['muted'] }}; margin: 0 0 28px; }
+        .card { background: var(--card); border: 1px solid {{ $pc['line'] }}; border-radius: {{ $pc['flat'] ? '8px' : '16px' }}; padding: 6px 20px; }
         .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.06); }
         .row:first-child { border-top: 0; }
         .name { font-weight: 600; display: flex; align-items: center; gap: 10px; }

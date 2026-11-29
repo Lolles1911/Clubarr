@@ -30,9 +30,9 @@ class ChallengeResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
-    protected static ?int $navigationSort = 75;
+    protected static ?int $navigationSort = 30;
 
-    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Members;
+    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Community;
 
     public static function getModelLabel(): string
     {

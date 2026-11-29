@@ -27,9 +27,9 @@ class MovieNightResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFilm;
 
-    protected static ?int $navigationSort = 70;
+    protected static ?int $navigationSort = 20;
 
-    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Members;
+    protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Community;
 
     public static function getModelLabel(): string
     {

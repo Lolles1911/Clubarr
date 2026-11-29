@@ -2,7 +2,6 @@
 
 namespace App\Filament\Admin\Resources\Users\Tables;
 
-use App\Filament\Admin\Concerns\CardsOrTable;
 use App\Filament\Admin\Resources\Users\UserResource;
 use App\MediaServers\Data\RemoteUser;
 use App\Models\MediaServer;
@@ -44,7 +43,7 @@ class UsersTable
 {
     public static function configure(Table $table): Table
     {
-        return CardsOrTable::apply($table, [
+        return $table->columns([
 
             TextColumn::make('name')->label(__('Name'))->searchable()->weight('medium')->description(fn (User $record) => $record->email),
             TextColumn::make('email')->searchable()->hidden(),
