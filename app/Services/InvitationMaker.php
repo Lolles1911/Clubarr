@@ -113,6 +113,37 @@ class InvitationMaker
         return $done;
     }
 
+    /** Same lock as redemption, so new redemptions stop after withdrawal. */
+    public function withdraw(Invitation $invitation): void
+    {
+        DB::transaction(function () use ($invitation) {
+            $locked = Invitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            if ($locked->is_template || $locked->revoked_at !== null) {
+                return;
+            }
+
+            $locked->forceFill(['revoked_at' => now(), 'reminder_link' => null])->save();
+            Audit::log('invitation.revoked', $locked);
+        });
+    }
+
+    /** Rotate a usable link while keeping its current uses and access settings. */
+    public function rotate(Invitation $invitation): ?string
+    {
+        return DB::transaction(function () use ($invitation) {
+            $locked = Invitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            if (! $locked->isUsable()) {
+                return null;
+            }
+
+            $code = $locked->assignCode();
+            $locked->forceFill(['reminder_link' => null, 'reminded_at' => null])->save();
+            Audit::log('invitation.new_code', $locked);
+
+            return $code;
+        });
+    }
+
     public static function reminderDays(): int
     {
         return max(0, (int) app(SiteSettings::class)->get('invite_reminder_days'));

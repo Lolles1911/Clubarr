@@ -142,6 +142,9 @@ class Redeemer
     {
         DB::transaction(function () use ($invitation) {
             $locked = Invitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
+            if ($locked->code_hash !== $invitation->code_hash) {
+                throw new InvitationProblem(__('This invitation code is not valid.'));
+            }
             if (($problem = $locked->problem()) !== null) {
                 throw new InvitationProblem($problem);
             }

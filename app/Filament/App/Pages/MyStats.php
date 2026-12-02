@@ -4,12 +4,10 @@ namespace App\Filament\App\Pages;
 
 use App\Models\User;
 use App\Services\MemberHistory;
-use App\Services\Watching;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Support\Htmlable;
-use Throwable;
 
 /** A member's own numbers: the last 30 days and "your year". Only their own plays. */
 class MyStats extends Page
@@ -47,16 +45,7 @@ class MyStats extends Page
     {
         /** @var User $user */
         $user = Filament::auth()->user();
-        try {
-            $year = app(MemberHistory::class)->yearPlays($user);
-        } catch (Throwable) {
-            $year = [];
-        }
-        $monthAgo = now()->subDays(30)->getTimestamp();
 
-        return [
-            'month' => Watching::summarize(array_values(array_filter($year, fn ($p) => (strtotime((string) ($p['started_at'] ?? '')) ?: 0) >= $monthAgo)), 30),
-            'year' => Watching::summarize($year, 30),
-        ];
+        return app(MemberHistory::class)->overview($user);
     }
 }

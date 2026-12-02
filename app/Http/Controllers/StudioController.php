@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AccessManager;
 use App\Services\Branding;
 use App\Services\InvitationMaker;
+use App\Services\MemberHistory;
 use App\Services\SiteSettings;
 use App\Services\Watching;
 use App\Support\AdminRole;
@@ -53,6 +54,21 @@ class StudioController
         return Inertia::render('MemberHome', $this->shell($member, 'home') + [
             'accounts' => $accounts,
             'expires' => $member->access_expires_at?->translatedFormat('j M Y'),
+        ]);
+    }
+
+    public function statistics(Request $request, MemberHistory $history): Response
+    {
+        /** @var User $member */
+        $member = $request->user();
+        $available = $history->available($member);
+
+        return Inertia::render('MemberStats', $this->shell($member, 'stats') + [
+            'available' => $available,
+            'numbers' => $available ? Inertia::defer(fn () => array_map(
+                fn (array $period) => array_intersect_key($period, array_flip(['hours', 'plays', 'days', 'hours_of_day', 'platforms', 'titles'])),
+                $history->overview($member),
+            )) : null,
         ]);
     }
 
@@ -131,7 +147,14 @@ class StudioController
         /** @var User $admin */
         $admin = $request->user();
         $search = mb_substr($request->string('search')->trim()->value(), 0, 100);
+        $status = $this->invitationStatus($request);
         $invitations = Invitation::query()->with('mediaServers')->where('is_template', false)->latest('id');
+        match ($status) {
+            'open' => $invitations->usable(),
+            'awaiting' => $invitations->where('awaiting_approval', true)->whereNull('revoked_at'),
+            'withdrawn' => $invitations->whereNotNull('revoked_at'),
+            default => null,
+        };
         if ($search !== '') {
             $invitations->where(fn ($query) => $query->where('label', 'like', '%'.$search.'%')
                 ->orWhereHas('mediaServers', fn ($servers) => $servers->where('name', 'like', '%'.$search.'%')));
@@ -139,14 +162,8 @@ class StudioController
 
         return Inertia::render('Invitations', $this->shell($admin, 'invitations') + [
             'search' => $search,
-            'invitations' => $invitations->paginate(15)->withQueryString()->through(fn (Invitation $invite) => [
-                'id' => $invite->id, 'name' => $invite->label ?: __('Invitation #:id', ['id' => $invite->id]),
-                'servers' => $invite->mediaServers->pluck('name'),
-                'expiry' => $invite->expires_at?->translatedFormat('j M Y, H:i'),
-                'uses' => $invite->uses, 'limit' => $invite->max_uses,
-                'problem' => $invite->problem(),
-                'edit' => InvitationResource::canEdit($invite) ? InvitationResource::getUrl('edit', ['record' => $invite], panel: 'admin') : null,
-            ]),
+            'status' => $status,
+            'invitations' => $invitations->paginate(15)->withQueryString()->through($this->invitationRow(...)),
             'createUrl' => InvitationResource::canCreate() ? route('filament.admin.studio.invitations.store') : null,
             'mediaServers' => fn () => InvitationResource::canCreate()
                 ? MediaServer::query()->where('is_enabled', true)->with('libraries')->orderBy('name')->get()->map(fn (MediaServer $server) => [
@@ -154,6 +171,33 @@ class StudioController
                     'libraries' => $server->libraries->map(fn ($library) => ['id' => $library->id, 'name' => $library->name]),
                 ]) : [],
         ]);
+    }
+
+    private function invitationRow(Invitation $invite): array
+    {
+        $problem = $invite->problem();
+        $canEdit = InvitationResource::canEdit($invite);
+        $state = match (true) {
+            $invite->revoked_at !== null => 'Withdrawn',
+            $invite->awaiting_approval => 'Awaiting approval',
+            $problem === null => 'Available',
+            default => 'Unavailable',
+        };
+
+        return [
+            'id' => $invite->id, 'name' => $invite->label ?: __('Invitation #:id', ['id' => $invite->id]),
+            'servers' => $invite->mediaServers->pluck('name'),
+            'expiry' => $invite->expires_at?->translatedFormat('j M Y, H:i'),
+            'uses' => $invite->uses, 'limit' => $invite->max_uses,
+            'problem' => $problem, 'state' => $state,
+            'showLink' => $problem === null && $invite->getRawOriginal('code_secret') !== null
+                ? route('filament.admin.studio.invitations.link', $invite) : null,
+            'rotate' => $problem === null && $canEdit
+                ? route('filament.admin.studio.invitations.rotate', $invite) : null,
+            'withdraw' => $invite->revoked_at === null && $canEdit
+                ? route('filament.admin.studio.invitations.withdraw', $invite) : null,
+            'edit' => $canEdit ? InvitationResource::getUrl('edit', ['record' => $invite], panel: 'admin') : null,
+        ];
     }
 
     public function storeInvitation(Request $request, InvitationMaker $maker): RedirectResponse
@@ -186,7 +230,60 @@ class StudioController
             $admin,
         );
 
-        return to_route('filament.admin.studio.invitations')->with('clubarr.studio.invitation', InvitationMaker::link($code));
+        return $this->shareInvitation($request, $code);
+    }
+
+    public function showInvitationLink(Request $request, Invitation $invitation): RedirectResponse
+    {
+        abort_unless(InvitationResource::canViewAny(), 403);
+        $code = $invitation->isUsable() ? $invitation->code() : null;
+
+        return $this->shareInvitation($request, $code);
+    }
+
+    public function rotateInvitation(Request $request, Invitation $invitation, InvitationMaker $maker): RedirectResponse
+    {
+        abort_unless(InvitationResource::canEdit($invitation), 403);
+        $code = $maker->rotate($invitation);
+
+        return $this->shareInvitation($request, $code);
+    }
+
+    public function withdrawInvitation(Request $request, Invitation $invitation, InvitationMaker $maker): RedirectResponse
+    {
+        abort_unless(InvitationResource::canEdit($invitation), 403);
+        abort_if($invitation->is_template, 404);
+        $maker->withdraw($invitation);
+
+        Inertia::flash('notice', __('Invitation withdrawn.'));
+
+        return $this->invitationRedirect($request);
+    }
+
+    private function shareInvitation(Request $request, ?string $code): RedirectResponse
+    {
+        if ($code === null) {
+            Inertia::flash('notice', __('This invitation link is no longer available.'));
+        } else {
+            Inertia::flash('createdLink', InvitationMaker::link($code));
+        }
+
+        return $this->invitationRedirect($request);
+    }
+
+    private function invitationRedirect(Request $request): RedirectResponse
+    {
+        return to_route('filament.admin.studio.invitations', array_filter([
+            'search' => mb_substr($request->string('search')->trim()->value(), 0, 100),
+            'status' => $this->invitationStatus($request),
+        ]));
+    }
+
+    private function invitationStatus(Request $request): string
+    {
+        $status = $request->input('status');
+
+        return in_array($status, ['open', 'awaiting', 'withdrawn'], true) ? $status : '';
     }
 
     private function serverState(MediaServer $server): string
@@ -212,7 +309,7 @@ class StudioController
                 'members' => $user->is_admin ? route('filament.admin.studio.members') : null,
                 'servers' => AdminRole::full($user) ? route('filament.admin.studio.servers') : null,
                 'access' => url('/'),
-                'stats' => route('filament.app.pages.my-stats'),
+                'stats' => route('filament.app.studio.stats'),
                 'help' => route('filament.app.pages.help'),
                 'account' => route('filament.app.auth.profile'),
                 'admin' => url('/admin'),

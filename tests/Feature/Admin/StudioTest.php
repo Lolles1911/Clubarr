@@ -5,12 +5,17 @@ namespace Tests\Feature\Admin;
 use App\Enums\AccountStatus;
 use App\Enums\ServerType;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\AuditLog;
 use App\Models\Invitation;
 use App\Models\MediaServer;
 use App\Models\User;
+use App\Services\InvitationMaker;
+use App\Services\InvitationProblem;
+use App\Services\Redeemer;
 use App\Services\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class StudioTest extends TestCase
@@ -96,7 +101,7 @@ class StudioTest extends TestCase
             ->assertSessionHasErrors('libraries');
         $this->assertDatabaseCount('invitations', 0);
         $this->post('/admin/overview/invitations', $base + ['libraries' => [$own->id]])
-            ->assertRedirect('/admin/overview/invitations')->assertSessionHas('clubarr.studio.invitation');
+            ->assertRedirect('/admin/overview/invitations')->assertSessionHas('inertia.flash_data.createdLink');
 
         $invite = Invitation::query()->sole();
         $this->assertSame(3, $invite->max_uses);
@@ -107,5 +112,72 @@ class StudioTest extends TestCase
             ->assertJsonPath('component', 'Invitations')
             ->assertJsonPath('props.invitations.data.0.name', 'Friends')
             ->assertJsonMissingPath('props.invitations.data.0.code_secret');
+    }
+
+    public function test_admin_can_show_rotate_and_withdraw_a_link_without_revealing_it_in_the_list(): void
+    {
+        $admin = $this->admin();
+        $member = User::factory()->create();
+        app(SiteSettings::class)->set(['admin_2fa_required' => '0']);
+        $maker = app(InvitationMaker::class);
+        [$invite, $oldCode] = $maker->create(['label' => 'Friends', 'max_uses' => 3], [$this->server('Cinema')->id => ['library_ids' => null]], $admin);
+        $invite->increment('uses');
+        $url = '/admin/overview/invitations/'.$invite->id;
+
+        $this->actingAs($member)->post($url.'/link')->assertForbidden();
+        $this->post($url.'/rotate')->assertForbidden();
+        $this->post($url.'/withdraw')->assertForbidden();
+        $this->actingAs($admin)->withHeaders($this->inertiaHeaders())->get('/admin/overview/invitations')
+            ->assertOk()->assertDontSee($oldCode);
+        $this->post($url.'/link', ['status' => 'open'])
+            ->assertRedirect('/admin/overview/invitations?status=open')
+            ->assertSessionHas('inertia.flash_data.createdLink', InvitationMaker::link($oldCode));
+        $this->post($url.'/rotate')->assertRedirect()->assertSessionHas('inertia.flash_data.createdLink');
+        $fresh = $invite->fresh();
+        $newCode = $fresh->code();
+        $this->assertNotSame($oldCode, $newCode);
+        $this->assertNull(Invitation::findByCode($oldCode));
+        $this->assertSame(1, $fresh->uses);
+        try {
+            app(Redeemer::class)->redeem($invite, $member, null, 'member', null, null);
+            $this->fail('A request holding the old code must not redeem the rotated invitation.');
+        } catch (InvitationProblem) {
+            $this->assertSame(1, $invite->fresh()->uses);
+        }
+
+        $this->post($url.'/withdraw')->assertRedirect();
+        $this->post($url.'/withdraw')->assertRedirect();
+        $this->assertDatabaseCount('invitations', 1);
+        $this->assertNotNull($invite->fresh()->revoked_at);
+        $this->assertSame(1, AuditLog::query()->where('action', 'invitation.revoked')->count());
+        $this->get('/admin/overview/invitations?status=withdrawn')->assertOk()
+            ->assertJsonPath('props.invitations.data.0.state', 'Withdrawn')
+            ->assertJsonPath('props.invitations.data.0.showLink', null);
+    }
+
+    public function test_statistics_load_only_the_signed_in_members_history(): void
+    {
+        $this->admin();
+        $member = User::factory()->create();
+        $other = User::factory()->create();
+        $server = $this->server('Cinema');
+        foreach ([$member, $other] as $user) {
+            $user->serverAccounts()->create(['media_server_id' => $server->id, 'status' => AccountStatus::Active, 'remote_id' => (string) $user->id]);
+        }
+        foreach ([[$member, 'My film'], [$other, 'Private film']] as [$user, $title]) {
+            Cache::put('clubarr:member-history:'.$user->id, ['plays' => [[
+                'started_at' => now()->toIso8601String(), 'duration_ms' => 3600000, 'media_type' => 'movie',
+                'media_title' => $title, 'device' => 'TV',
+            ]], 'resume' => []]);
+        }
+        $this->get('/home/statistics')->assertRedirect();
+        $headers = $this->inertiaHeaders() + [
+            'X-Inertia-Partial-Component' => 'MemberStats', 'X-Inertia-Partial-Data' => 'numbers',
+        ];
+        $this->actingAs($member)->withHeaders($headers)->get('/home/statistics')->assertOk()
+            ->assertJsonPath('props.numbers.month.titles.0.title', 'My film')
+            ->assertJsonPath('props.numbers.month.hours', 1)
+            ->assertJsonMissingPath('props.numbers.year.people')
+            ->assertDontSee('Private film');
     }
 }

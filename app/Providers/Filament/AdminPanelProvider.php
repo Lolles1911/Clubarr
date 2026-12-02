@@ -42,6 +42,11 @@ class AdminPanelProvider extends PanelProvider
                     Route::get('/overview/servers', [StudioController::class, 'servers'])->name('studio.servers');
                     Route::get('/overview/invitations', [StudioController::class, 'invitations'])->name('studio.invitations');
                     Route::post('/overview/invitations', [StudioController::class, 'storeInvitation'])->middleware('throttle:30,1')->name('studio.invitations.store');
+                    Route::middleware('throttle:30,1')->group(function () {
+                        Route::post('/overview/invitations/{invitation}/link', [StudioController::class, 'showInvitationLink'])->name('studio.invitations.link');
+                        Route::post('/overview/invitations/{invitation}/rotate', [StudioController::class, 'rotateInvitation'])->name('studio.invitations.rotate');
+                        Route::post('/overview/invitations/{invitation}/withdraw', [StudioController::class, 'withdrawInvitation'])->name('studio.invitations.withdraw');
+                    });
                 });
             })
             ->userMenuItems([

@@ -81,6 +81,20 @@ class MemberHistory
         Cache::forget('clubarr:member-history-busy:'.$user->id);
     }
 
+    /** @return array{month: array<string, mixed>, year: array<string, mixed>} */
+    public function overview(User $user): array
+    {
+        try {
+            $year = $this->yearPlays($user);
+        } catch (Throwable) {
+            $year = [];
+        }
+        $monthAgo = now()->subDays(30)->getTimestamp();
+        $month = array_values(array_filter($year, fn (array $play) => (strtotime((string) ($play['started_at'] ?? '')) ?: 0) >= $monthAgo));
+
+        return ['month' => Watching::summarize($month, 30), 'year' => Watching::summarize($year, 30)];
+    }
+
     /** @return array{hours7: float, hours30: float, plays30: int, top: ?string}|null */
     public function stats(User $user): ?array
     {

@@ -174,10 +174,7 @@ class InvitationsTable
                         }),
                     Action::make('revoke')->label(__('Withdraw'))->icon(Heroicon::OutlinedNoSymbol)->color('danger')
                         ->visible(fn (Invitation $record) => $record->revoked_at === null && ! $record->is_template)->requiresConfirmation()
-                        ->action(function (Invitation $record) {
-                            $record->forceFill(['revoked_at' => now()])->save();
-                            Audit::log('invitation.revoked', $record);
-                        }),
+                        ->action(fn (Invitation $record) => app(InvitationMaker::class)->withdraw($record)),
                     EditAction::make(),
                     DeleteAction::make(),
                 ]),

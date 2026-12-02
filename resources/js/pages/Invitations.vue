@@ -1,22 +1,49 @@
 <script setup>
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Copy, Plus, Search } from 'lucide-vue-next';
 import { computed, nextTick, ref, watch } from 'vue';
 import AppShell from '../components/AppShell.vue';
 
-const props = defineProps({ site: Object, viewer: Object, urls: Object, current: String, search: String,
-    invitations: Object, createUrl: String, mediaServers: Array, createdLink: String });
+const props = defineProps({ site: Object, viewer: Object, urls: Object, current: String, search: String, status: String,
+    invitations: Object, createUrl: String, mediaServers: Array });
+const page = usePage();
+const createdLink = computed(() => page.flash.createdLink);
+const notice = computed(() => page.flash.notice);
 const searchTerm = ref(props.search);
+const status = ref(props.status);
+const confirmation = ref(null);
+const pending = ref(null);
+const acting = ref(false);
 const editor = ref(null);
 const copied = ref(false);
 const form = useForm({ label: '', server: null, libraries: [], expires: 7, max_uses: 1, access_days: null });
 const selected = computed(() => props.mediaServers.find(server => server.id === form.server));
 watch(() => form.server, () => { form.libraries = []; });
 watch(() => props.search, value => { searchTerm.value = value; });
-watch(() => props.createdLink, () => { copied.value = false; });
+watch(() => props.status, value => { status.value = value; });
+watch(createdLink, () => { copied.value = false; });
+
+function filters() {
+    return { search: searchTerm.value || undefined, status: status.value || undefined };
+}
 
 function search() {
-    router.get(props.urls.invitations, { search: searchTerm.value || undefined }, { preserveState: true, replace: true });
+    router.get(props.urls.invitations, filters(), { preserveState: true, replace: true });
+}
+
+function act(url) {
+    router.post(url, filters(), {
+        preserveScroll: true,
+        onStart: () => { acting.value = true; },
+        onFinish: () => { acting.value = false; },
+        onSuccess: () => { confirmation.value?.close(); },
+    });
+}
+
+async function confirm(invite, type) {
+    pending.value = { type, name: invite.name, url: invite[type] };
+    await nextTick();
+    confirmation.value.showModal();
 }
 
 function create() {
@@ -27,9 +54,9 @@ function create() {
 }
 
 async function copy() {
-    if (!props.createdLink) return;
+    if (!createdLink.value) return;
     try {
-        await navigator.clipboard.writeText(props.createdLink);
+        await navigator.clipboard.writeText(createdLink.value);
         copied.value = true;
     } catch {
         const input = document.getElementById('invitation-url');
@@ -49,11 +76,17 @@ async function copy() {
             <label for="invitation-url">Invitation ready to share</label>
             <div class="inline"><input id="invitation-url" :value="createdLink" readonly><button class="button secondary" type="button" @click="copy"><Copy :size="16" /> {{ copied ? 'Copied' : 'Copy link' }}</button></div>
         </section>
+        <p v-if="notice" class="surface section" role="status">{{ notice }}</p>
         <p v-if="createUrl && !mediaServers.length" class="muted">Add an enabled media server in Management to create invitations.</p>
         <section class="surface section">
             <form class="search inline" @submit.prevent="search">
                 <label class="sr-only" for="search">Search invitations</label>
                 <input id="search" v-model="searchTerm" type="search" placeholder="Invitation or server">
+                <label class="sr-only" for="status">Invitation status</label>
+                <select id="status" v-model="status" class="status-filter" @change="search">
+                    <option value="">All statuses</option><option value="open">Available</option>
+                    <option value="awaiting">Awaiting approval</option><option value="withdrawn">Withdrawn</option>
+                </select>
                 <button class="button secondary"><Search :size="16" /> Search</button>
             </form>
             <div v-if="invitations.data.length" class="table-wrap">
@@ -63,8 +96,15 @@ async function copy() {
                         <td><strong>{{ invite.name }}</strong><small>{{ invite.servers.join(', ') }}</small></td>
                         <td>{{ invite.uses }} / {{ invite.limit ?? '∞' }}</td>
                         <td>{{ invite.expiry ?? 'No expiry' }}</td>
-                        <td><span class="pill" :class="{ good: !invite.problem }" :title="invite.problem">{{ invite.problem ? 'Unavailable' : 'Available' }}</span></td>
-                        <td><a v-if="invite.edit" class="text-link" :href="invite.edit" :aria-label="`Manage ${invite.name}`"><ArrowUpRight :size="18" /></a></td>
+                        <td><span class="pill" :class="{ good: !invite.problem }" :title="invite.problem">{{ invite.state }}</span></td>
+                        <td>
+                            <div class="row-actions">
+                                <button v-if="invite.showLink" class="button secondary" type="button" :disabled="acting" @click="act(invite.showLink)">Show link</button>
+                                <button v-if="invite.rotate" class="button secondary" type="button" :disabled="acting" @click="confirm(invite, 'rotate')">New link</button>
+                                <button v-if="invite.withdraw" class="button secondary danger" type="button" :disabled="acting" @click="confirm(invite, 'withdraw')">Withdraw</button>
+                                <a v-if="invite.edit" class="text-link" :href="invite.edit" :aria-label="`Manage ${invite.name}`"><ArrowUpRight :size="18" /></a>
+                            </div>
+                        </td>
                     </tr></tbody>
                 </table>
             </div>
@@ -75,6 +115,19 @@ async function copy() {
                 <Link v-if="invitations.next_page_url" class="icon-button" :href="invitations.next_page_url" aria-label="Next page"><ChevronRight :size="20" /></Link>
             </nav>
         </section>
+        <dialog ref="confirmation" class="surface editor" aria-labelledby="confirm-heading">
+            <form v-if="pending" @submit.prevent="act(pending.url)">
+                <h2 id="confirm-heading">{{ pending.type === 'rotate' ? 'Create a new link?' : 'Withdraw invitation?' }}</h2>
+                <p><strong>{{ pending.name }}</strong></p>
+                <p class="muted">{{ pending.type === 'rotate'
+                    ? 'The existing link will stop working. The invitation keeps its current settings and usage.'
+                    : 'This link will stop accepting new members. Existing members keep their access.' }}</p>
+                <div class="dialog-actions">
+                    <button class="button secondary" type="button" autofocus @click="confirmation.close()">Cancel</button>
+                    <button class="button primary" :disabled="acting">{{ pending.type === 'rotate' ? 'Create new link' : 'Withdraw invitation' }}</button>
+                </div>
+            </form>
+        </dialog>
         <dialog ref="editor" class="surface editor" aria-labelledby="create-heading">
             <form @submit.prevent="create">
                 <h2 id="create-heading">New invitation</h2>

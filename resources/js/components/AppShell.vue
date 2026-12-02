@@ -4,7 +4,7 @@ import { ArrowDownLeft, CircleHelp, Clapperboard, Gauge, House, LogOut, PanelsTo
 import { computed } from 'vue';
 
 const props = defineProps({ title: String, site: Object, viewer: Object, urls: Object, current: String });
-const admin = computed(() => props.current !== 'home');
+const admin = computed(() => !['home', 'stats'].includes(props.current));
 const nav = computed(() => admin.value
     ? [
         { key: 'overview', label: 'Overview', icon: Gauge, url: props.urls.overview, inertia: true },
@@ -17,7 +17,7 @@ const nav = computed(() => admin.value
     : [
         { key: 'home', label: 'Home', icon: House, url: props.urls.home, inertia: true },
         { key: 'access', label: 'My access', icon: Clapperboard, url: props.urls.access },
-        { key: 'stats', label: 'Statistics', icon: Gauge, url: props.urls.stats },
+        { key: 'stats', label: 'Statistics', icon: Gauge, url: props.urls.stats, inertia: true },
         { key: 'help', label: 'Help', icon: CircleHelp, url: props.urls.help },
         ...(props.viewer.admin ? [{ key: 'overview', label: 'Admin', icon: PanelsTopLeft, url: props.urls.overview, inertia: true }] : []),
     ]);

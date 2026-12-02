@@ -97,6 +97,7 @@ class AppPanelProvider extends PanelProvider
                 Route::get('/ticket/{token}', GuestTicket::class)->name('ticket.guest')->where('token', '[A-Za-z0-9]{40}');
             })
             ->authenticatedRoutes(function () {
+                Route::get('/home/statistics', [StudioController::class, 'statistics'])->middleware(HandleInertiaRequests::class)->name('studio.stats');
                 Route::get('/home', [StudioController::class, 'member'])->middleware(HandleInertiaRequests::class)->name('studio.home');
                 Route::get('/posters/{key}', [MediaImageController::class, 'poster'])->name('poster');
                 Route::get('/posters/s/{key}', [MediaImageController::class, 'serverPoster'])->name('server-poster');

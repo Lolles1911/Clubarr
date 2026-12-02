@@ -183,7 +183,7 @@ class ServerToolsTest extends TestCase
 
     public function test_plex_sends_the_window_back_to_clubarr_and_never_off_site(): void
     {
-        Http::fake(['plex.tv/api/v2/pins' => Http::response(['id' => 42, 'code' => 'abcd'])]);
+        Http::preventStrayRequests()->fake(['https://plex.tv/api/v2/pins?strong=true' => Http::response(['id' => 42, 'code' => 'abcd'])]);
 
         $pin = app(PlexLogin::class)->start(url('/admin/media-servers/create'));
 

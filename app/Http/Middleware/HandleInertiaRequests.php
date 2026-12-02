@@ -24,7 +24,6 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'csrfToken' => $request->session()->token(),
-            'createdLink' => fn () => $request->session()->get('clubarr.studio.invitation'),
         ];
     }
 }
