@@ -4,6 +4,8 @@
 .env.*
 !.env.example
 node_modules
+public/build
+public/hot
 vendor
 storage/logs/*
 storage/framework/cache/*

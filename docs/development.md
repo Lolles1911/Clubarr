@@ -13,6 +13,20 @@ vendor/bin/pint           # code style
 vendor/bin/phpstan        # static analysis (Larastan)
 ```
 
+## Vue interface
+
+Install the Node dependencies with `npm ci` and compile assets with
+`npm run build`. The Docker build compiles the assets and serves them from
+the same container. The Vue screens use Inertia and the existing Clubarr
+login, admin roles and two-factor setup.
+
+- `/home` is the new member home and server list.
+- `/admin/overview` is the new admin overview, with member and server directories.
+- `/admin/overview/invitations` supports search and creating a shareable invitation.
+
+The panel navigation links to these pages. Account security, invitation
+redemption and advanced management use the existing screens during the migration.
+
 ## Structure
 
 | Where | What |

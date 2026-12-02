@@ -11,6 +11,14 @@ COPY . .
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
  && find vendor -type d -name .git -prune -exec rm -rf {} +
 
+FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY vite.config.js ./
+COPY resources ./resources
+RUN npm run build
+
 # Alpine's own PHP packages: built already for every platform, so nothing is
 # compiled here (an arm64 image builds in minutes instead of ~20).
 FROM alpine:3.20
@@ -38,6 +46,7 @@ COPY docker/entrypoint.sh /usr/local/bin/clubarr-entrypoint
 
 WORKDIR /app
 COPY --from=vendor /app /app
+COPY --from=frontend /app/public/build /app/public/build
 RUN rm -rf tests docker .github .env* database/*.sqlite* \
  && php artisan filament:assets --no-interaction \
  && chmod +x /usr/local/bin/clubarr-entrypoint \

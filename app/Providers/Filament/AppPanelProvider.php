@@ -18,6 +18,8 @@ use App\Http\Controllers\MediaImageController;
 use App\Http\Controllers\PlexReturnController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\SingleSignOnController;
+use App\Http\Controllers\StudioController;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ShowLandingPage;
 use App\Models\User;
 use App\Services\Applications;
@@ -58,6 +60,8 @@ class AppPanelProvider extends PanelProvider
             ->emailChangeVerification()
             // My page (the profile) in the menu too, not only behind the avatar.
             ->navigationItems([
+                NavigationItem::make('studio-home')->label(fn () => __('Home'))->icon('heroicon-o-squares-2x2')->sort(-10)
+                    ->url(fn () => route('filament.app.studio.home')),
                 NavigationItem::make('my-page')->label(fn () => __('My page'))->icon('heroicon-o-user-circle')->sort(90)
                     ->url(fn () => Filament::getPanel('app')->getProfileUrl())
                     ->isActiveWhen(fn () => request()->routeIs('filament.app.auth.profile')),
@@ -93,6 +97,7 @@ class AppPanelProvider extends PanelProvider
                 Route::get('/ticket/{token}', GuestTicket::class)->name('ticket.guest')->where('token', '[A-Za-z0-9]{40}');
             })
             ->authenticatedRoutes(function () {
+                Route::get('/home', [StudioController::class, 'member'])->middleware(HandleInertiaRequests::class)->name('studio.home');
                 Route::get('/posters/{key}', [MediaImageController::class, 'poster'])->name('poster');
                 Route::get('/posters/s/{key}', [MediaImageController::class, 'serverPoster'])->name('server-poster');
                 Route::get('/tmdb/{file}', [MediaImageController::class, 'tmdb'])->name('tmdb');
