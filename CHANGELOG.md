@@ -12,9 +12,8 @@ release on GitHub (`.github/release-notes.sh` puts it there).
 
 ## 0.16.0-beta (2026-11-29)
 
-- **The last version of Clubarr.** Its invitations, media servers, access
-  requests and waiting list move into [Paywarr](https://github.com/Lolles1911/paywarr).
-  Clubarr keeps working, but gets no new versions.
+- Clubarr development paused at this version. Its invitations, media servers,
+  access requests and waiting list also moved into [Paywarr](https://github.com/Lolles1911/paywarr).
 ### How far did they get?
 - **Every invitation shows how far people got**: opened the link, made an
   account (or added it to one they had), and on each server active or still
