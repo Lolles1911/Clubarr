@@ -9,6 +9,7 @@ release on GitHub (`.github/release-notes.sh` puts it there).
 - Admins can create, filter, copy, replace and withdraw invitation links in the new interface.
 - Members can view their watch time, plays, top titles and devices for the last 30 days or 12 months.
 - Sign-in, two-factor authentication, invitation redemption and advanced administration continue through the existing screens during the migration.
+- Updated Filament to 5.12.4 to pick up upstream security fixes.
 
 ## 0.16.0-beta (2026-11-29)
 
