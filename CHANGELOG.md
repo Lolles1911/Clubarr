@@ -3,6 +3,13 @@
 What changed in each version of Clubarr. Each section is also the text of its
 release on GitHub (`.github/release-notes.sh` puts it there).
 
+## 0.17.0-beta (2026-12-02)
+
+- The new Vue interface adds a member home, an admin overview and searchable member and server lists.
+- Admins can create, filter, copy, replace and withdraw invitation links in the new interface.
+- Members can view their watch time, plays, top titles and devices for the last 30 days or 12 months.
+- Sign-in, two-factor authentication, invitation redemption and advanced administration continue through the existing screens during the migration.
+
 ## 0.16.0-beta (2026-11-29)
 
 - **The last version of Clubarr.** Its invitations, media servers, access
