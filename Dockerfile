@@ -11,7 +11,7 @@ COPY . .
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-interaction \
  && find vendor -type d -name .git -prune -exec rm -rf {} +
 
-FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
